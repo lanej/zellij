@@ -170,7 +170,7 @@ impl PaneTrack {
             Some((status, record)) => RememberedStatus {
                 status,
                 text: record_text(status, &record),
-                since_ms: record.updated_ms,
+                since_ms: self.records.attention_since_ms(&record),
             },
             None => RememberedStatus {
                 status: AttentionStatus::Idle,
@@ -985,7 +985,7 @@ impl AttentionTracker {
                         duration_ms: past.then(|| track.records.worked_ms(&record.id)).flatten(),
                         ..Default::default()
                     },
-                    since_ms: record.updated_ms,
+                    since_ms: track.records.attention_since_ms(&record),
                     past,
                     on_frame: true,
                     from_watch: false,

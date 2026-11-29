@@ -91,6 +91,18 @@ fn finish(tracker: &mut AttentionTracker, exit_code: Option<i32>, err: Option<&s
 }
 
 #[test]
+fn repeated_blocker_reports_keep_the_same_attention_event() {
+    let mut tracker = tracker();
+    tracker.on_signals(PANE, vec![report("state=blocked:kind=question")], 2_000);
+    tracker.on_signals(PANE, vec![report("state=blocked:kind=question")], 3_000);
+    assert_eq!(tracker.attention(&PANE).unwrap().since_ms, 2_000);
+
+    tracker.on_signals(PANE, vec![report("state=working")], 4_000);
+    tracker.on_signals(PANE, vec![report("state=blocked:kind=question")], 5_000);
+    assert_eq!(tracker.attention(&PANE).unwrap().since_ms, 5_000);
+}
+
+#[test]
 fn program_status_sequence_working_blocked_working_done() {
     let mut tracker = tracker();
     tracker.on_signals(PANE, vec![report("state=working:app=claude")], 2_000);
