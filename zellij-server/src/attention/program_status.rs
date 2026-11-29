@@ -185,6 +185,7 @@ pub fn parse(params: &[&[u8]], bell_terminated: bool) -> Option<ProgramStatusMes
 pub struct ProgramStatusRecords {
     records: BTreeMap<String, (u64, ProgramStatusRecord)>,
     sequence: u64,
+    attention_since: BTreeMap<String, u64>,
     working_since: BTreeMap<String, u64>,
     worked: BTreeMap<String, u64>,
 }
@@ -221,6 +222,12 @@ impl ProgramStatusRecords {
             })
             .collect()
     }
+    pub fn attention_since_ms(&self, record: &ProgramStatusRecord) -> u64 {
+        self.attention_since
+            .get(&record_key(&record.id))
+            .copied()
+            .unwrap_or(record.updated_ms)
+    }
     pub fn worked_ms(&self, id: &Option<String>) -> Option<u64> {
         self.worked.get(&record_key(id)).copied()
     }
@@ -244,6 +251,8 @@ impl ProgramStatusRecords {
     }
     fn forget_missing(&mut self) {
         let records = &self.records;
+        self.attention_since
+            .retain(|key, _| records.contains_key(key));
         self.working_since
             .retain(|key, _| records.contains_key(key));
         self.worked.retain(|key, _| records.contains_key(key));
@@ -283,6 +292,16 @@ impl ProgramStatusRecords {
                 }
                 self.sequence += 1;
                 self.follow_work(&key, record.state(), now_ms);
+                // Freshness and progress can change during the same attention event.
+                let same_attention = self.records.get(&key).is_some_and(|(_, existing)| {
+                    existing.state() == record.state()
+                        && existing.kind == record.kind
+                        && existing.title == record.title
+                        && existing.msg == record.msg
+                });
+                if !same_attention {
+                    self.attention_since.insert(key.clone(), now_ms);
+                }
                 let changed = self
                     .records
                     .get(&key)
@@ -532,6 +551,21 @@ mod tests {
         let root = records.root().unwrap();
         assert_eq!(root.app, None);
         assert_eq!(root.msg, None);
+    }
+
+    #[test]
+    fn attention_event_time_survives_reports_until_the_alert_changes() {
+        let mut records = ProgramStatusRecords::default();
+        records.apply(parse_body("state=blocked:kind=question").unwrap(), 100);
+        records.apply(parse_body("state=blocked:kind=question").unwrap(), 200);
+        let record = records.root().unwrap();
+        assert_eq!(record.updated_ms, 200);
+        assert_eq!(records.attention_since_ms(record), 100);
+        records.apply(parse_body("state=working").unwrap(), 300);
+        records.apply(parse_body("state=blocked:kind=question").unwrap(), 400);
+        assert_eq!(records.attention_since_ms(records.root().unwrap()), 400);
+        records.apply(parse_body("state=blocked:kind=permission").unwrap(), 500);
+        assert_eq!(records.attention_since_ms(records.root().unwrap()), 500);
     }
 
     #[test]

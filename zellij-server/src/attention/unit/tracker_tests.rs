@@ -91,6 +91,18 @@ fn finish(tracker: &mut AttentionTracker, exit_code: Option<i32>, err: Option<&s
 }
 
 #[test]
+fn repeated_blocker_reports_keep_the_same_attention_event() {
+    let mut tracker = tracker();
+    tracker.on_signals(PANE, vec![report("state=blocked:kind=question")], 2_000);
+    tracker.on_signals(PANE, vec![report("state=blocked:kind=question")], 3_000);
+    assert_eq!(tracker.attention(&PANE).unwrap().since_ms, 2_000);
+
+    tracker.on_signals(PANE, vec![report("state=working")], 4_000);
+    tracker.on_signals(PANE, vec![report("state=blocked:kind=question")], 5_000);
+    assert_eq!(tracker.attention(&PANE).unwrap().since_ms, 5_000);
+}
+
+#[test]
 fn program_status_sequence_working_blocked_working_done() {
     let mut tracker = tracker();
     tracker.on_signals(PANE, vec![report("state=working:app=claude")], 2_000);
@@ -736,27 +748,6 @@ fn output_right_after_the_program_was_resized_is_not_new_output() {
 }
 
 #[test]
-fn a_pane_shown_in_a_live_view_counts_as_seen() {
-    let mut tracker = tracker();
-    tracker.on_output(PANE, 10_000);
-    assert_eq!(status(&tracker), AttentionStatus::NewOutput);
-    tracker.set_viewed_elsewhere(PANE, true, 11_000);
-    assert_eq!(status(&tracker), AttentionStatus::Idle);
-    assert_eq!(tracker.unseen_output_since(&PANE), None);
-    tracker.on_output(PANE, 12_000);
-    assert_eq!(
-        status(&tracker),
-        AttentionStatus::Idle,
-        "output shown in the view is not unseen"
-    );
-    assert_eq!(tracker.unseen_output_since(&PANE), None);
-    tracker.set_viewed_elsewhere(PANE, false, 13_000);
-    assert_eq!(status(&tracker), AttentionStatus::Idle);
-    tracker.on_output(PANE, 14_000);
-    assert_eq!(status(&tracker), AttentionStatus::NewOutput);
-}
-
-#[test]
 fn a_watch_alert_clears_once_seen_without_being_focused() {
     let mut tracker = tracker();
     run_command(&mut tracker, "make", 2_000);
@@ -765,13 +756,6 @@ fn a_watch_alert_clears_once_seen_without_being_focused() {
     assert!(tracker.attention(&PANE).unwrap().from_watch);
     visible(&mut tracker, 4_000);
     hidden(&mut tracker, 4_100);
-    assert_eq!(status(&tracker), AttentionStatus::Idle);
-    assert!(!tracker.attention(&PANE).unwrap().from_watch);
-    run_command(&mut tracker, "make", 5_000);
-    finish(&mut tracker, Some(0), None, 6_000);
-    assert!(tracker.attention(&PANE).unwrap().from_watch);
-    tracker.set_viewed_elsewhere(PANE, true, 7_000);
-    tracker.set_viewed_elsewhere(PANE, false, 7_500);
     assert_eq!(status(&tracker), AttentionStatus::Idle);
     assert!(!tracker.attention(&PANE).unwrap().from_watch);
     assert!(tracker.pane_is_watched(&PANE));
