@@ -20298,6 +20298,74 @@ fn closing_a_pane_that_needs_you_updates_the_reported_session_attention() {
 }
 
 #[test]
+fn a_live_preview_keeps_watched_attention_until_the_source_tab_is_visited() {
+    use crate::pane_mirror::{MirrorOutbox, MirrorOutgoing};
+    use zellij_utils::pane_mirror::{MirrorAttach, SourceMessage};
+
+    let size = Size {
+        cols: 121,
+        rows: 20,
+    };
+    let mut screen = create_new_screen(size, true, true);
+    new_tab(&mut screen, 1, 0);
+    let pane_id = zellij_utils::data::PaneId::Terminal(1);
+    screen
+        .attention
+        .set_pane_watched(pane_id, true, crate::attention::now_ms());
+    screen
+        .apply_pty_bytes(1, b"\x1b]133;A\x07\x1b]133;B\x07\x1b]133;C\x07".to_vec())
+        .expect("start watched command");
+    screen.process_attention();
+    new_tab(&mut screen, 2, 1);
+    screen.sync_attention_visibility();
+    screen
+        .apply_pty_bytes(1, b"watched command finished\r\n\x1b]133;D;0\x07".to_vec())
+        .expect("finish watched command in background");
+    screen.process_attention();
+    let has_alert = |screen: &Screen| screen.attention.attention(&pane_id).unwrap().from_watch;
+    assert!(
+        has_alert(&screen),
+        "background completion should raise an alert"
+    );
+
+    let (sender, receiver) = crossbeam::channel::unbounded();
+    screen.mirror_attach(
+        1,
+        MirrorAttach::new(pane_id, size),
+        MirrorOutbox::new(sender),
+    );
+    assert!(
+        receiver.try_iter().any(|message| matches!(
+            message,
+            MirrorOutgoing::Message(SourceMessage::Frame { .. })
+        )),
+        "the preview should receive a live frame"
+    );
+    // The old mirror timer acknowledged an alert after 400 ms.
+    std::thread::sleep(std::time::Duration::from_millis(450));
+    screen.mirror_tick();
+    assert!(
+        has_alert(&screen),
+        "a live preview should leave the alert pending"
+    );
+    screen.mirror_detach(1);
+    assert!(
+        has_alert(&screen),
+        "closing the preview should leave the alert pending"
+    );
+
+    screen
+        .switch_tab_prev(None, true, 1)
+        .expect("visit source tab");
+    screen.sync_attention_visibility();
+    assert_eq!(screen.active_tab_ids.get(&1), Some(&0));
+    assert!(
+        !has_alert(&screen),
+        "visiting the source tab should clear the alert"
+    );
+}
+
+#[test]
 fn a_new_tab_does_not_inherit_the_mute_of_a_closed_tab() {
     let size = Size {
         cols: 121,

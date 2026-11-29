@@ -406,8 +406,8 @@ fn a_parked_view_sends_no_pin_state_and_ignores_resizes_until_it_is_unparked() {
     assert_eq!(host.program_size(PaneId::Terminal(5)), Some(size(40, 10)));
     assert_eq!(receivers[0].try_iter().count(), 0);
     assert!(!mirrors.park(1));
-    assert!(mirrors.unpark(1, true, now));
-    assert!(!mirrors.unpark(1, true, now));
+    assert!(mirrors.unpark(1, true));
+    assert!(!mirrors.unpark(1, true));
     mirrors.update_wish(1, size(40, 10), false, false, now);
     mirrors.settle_pins(&mut host, now);
     assert_eq!(
@@ -435,7 +435,7 @@ fn unparking_with_resizing_off_gives_the_size_back() {
     let mut host = pinned_host();
     let now = Instant::now();
     pin_then_move_on(&mut mirrors, &mut host, now);
-    assert!(mirrors.unpark(1, false, now));
+    assert!(mirrors.unpark(1, false));
     mirrors.settle_pins(&mut host, now);
     assert_eq!(host.program_size(PaneId::Terminal(5)), Some(size(120, 40)));
 }

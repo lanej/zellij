@@ -87,6 +87,8 @@ impl Screen {
         }
     }
 
+    // Only the source tab counts as visible for attention. Live views can
+    // display a background pane while the client is still triaging its alert.
     fn attention_visibility(
         &self,
     ) -> (

@@ -119,7 +119,6 @@ struct PaneTrack {
     last_visible_ms: Option<u64>,
     last_focused_ms: Option<u64>,
     visible: bool,
-    viewed_elsewhere: bool,
     focused: bool,
     burst: Burst,
     last_idle_schedule_ms: u64,
@@ -142,10 +141,7 @@ impl PaneTrack {
         }
     }
     fn seen(&self, at_ms: u64) -> bool {
-        self.is_looked_at() || self.last_visible_ms.map(|v| v >= at_ms).unwrap_or(false)
-    }
-    fn is_looked_at(&self) -> bool {
-        self.visible || self.viewed_elsewhere
+        self.visible || self.last_visible_ms.map(|v| v >= at_ms).unwrap_or(false)
     }
     fn acknowledged(&self, at_ms: u64) -> bool {
         self.focused || self.last_focused_ms.map(|f| f >= at_ms).unwrap_or(false)
@@ -519,21 +515,6 @@ impl AttentionTracker {
         }
     }
 
-    pub fn set_viewed_elsewhere(&mut self, pane_id: PaneId, viewed: bool, now: u64) {
-        let Some(track) = self.panes.get_mut(&pane_id) else {
-            return;
-        };
-        if track.viewed_elsewhere == viewed {
-            return;
-        }
-        track.viewed_elsewhere = viewed;
-        track.last_visible_ms = Some(now);
-        if viewed {
-            track.first_unseen_output_ms = None;
-        }
-        self.resolve(pane_id, now);
-    }
-
     pub fn on_output(&mut self, pane_id: PaneId, now: u64) {
         self.on_output_after_resize(pane_id, now, false);
     }
@@ -547,7 +528,7 @@ impl AttentionTracker {
         if redraw {
             return;
         }
-        if !track.is_looked_at()
+        if !track.visible
             && now.saturating_sub(track.created_ms) >= STARTUP_OUTPUT_GRACE_MS
             && track.first_unseen_output_ms.is_none()
         {
@@ -1101,7 +1082,7 @@ impl AttentionTracker {
         }
         if let Some(first_unseen) = track.first_unseen_output_ms {
             let watched = track.watch_armed_ms.is_some();
-            if !track.ignore_output && !watched && !track.is_looked_at() && quiet_allowed {
+            if !track.ignore_output && !watched && !track.visible && quiet_allowed {
                 candidates.push(Candidate {
                     status: AttentionStatus::NewOutput,
                     source: AttentionSource::UnseenOutput,

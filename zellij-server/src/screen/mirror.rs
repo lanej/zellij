@@ -13,8 +13,6 @@ use zellij_utils::pane_mirror::{
 };
 use zellij_utils::pane_size::Size;
 
-const MIRROR_SEEN_AFTER: Duration = Duration::from_millis(400);
-
 #[derive(Debug)]
 pub(crate) struct MirrorSubscriber {
     pane_id: PaneId,
@@ -52,8 +50,6 @@ pub(crate) struct PaneMirrors {
     pinned_panes: HashMap<PaneId, Size>,
     pub(crate) resizes_source_pane: bool,
     tick_at: Option<Instant>,
-    attached_at: HashMap<MirrorSubscriberId, Instant>,
-    viewed_panes: HashSet<PaneId>,
     focused_panes: HashSet<PaneId>,
     session_ending: bool,
 }
@@ -66,8 +62,6 @@ impl Default for PaneMirrors {
             pinned_panes: HashMap::new(),
             resizes_source_pane: true,
             tick_at: None,
-            attached_at: HashMap::new(),
-            viewed_panes: HashSet::new(),
             focused_panes: HashSet::new(),
             session_ending: false,
         }
@@ -157,7 +151,6 @@ impl PaneMirrors {
 
     pub(crate) fn forget_pane(&mut self, pane_id: PaneId) {
         self.pinned_panes.remove(&pane_id);
-        self.viewed_panes.remove(&pane_id);
         self.forget_kept_sizes(std::iter::once(&pane_id));
     }
 
@@ -172,16 +165,10 @@ impl PaneMirrors {
         subscriber.focused = false;
         subscriber.resize_allowed = false;
         subscriber.lease_until = None;
-        self.attached_at.remove(&subscriber_id);
         true
     }
 
-    fn unpark(
-        &mut self,
-        subscriber_id: MirrorSubscriberId,
-        resize_allowed: bool,
-        now: Instant,
-    ) -> bool {
+    fn unpark(&mut self, subscriber_id: MirrorSubscriberId, resize_allowed: bool) -> bool {
         let Some(subscriber) = self.subscribers.get_mut(&subscriber_id) else {
             return false;
         };
@@ -194,7 +181,6 @@ impl PaneMirrors {
         }
         subscriber.reported_pin = None;
         subscriber.pacer.request_full_repaint();
-        self.attached_at.insert(subscriber_id, now);
         true
     }
 
@@ -231,7 +217,6 @@ impl PaneMirrors {
     fn forget_subscribers(&mut self, removals: Vec<(MirrorSubscriberId, MirrorRemoval)>) -> bool {
         let mut removed_any = false;
         for (subscriber_id, removal) in removals {
-            self.attached_at.remove(&subscriber_id);
             let Some(subscriber) = self.subscribers.remove(&subscriber_id) else {
                 continue;
             };
@@ -496,9 +481,6 @@ impl Screen {
         self.pane_mirrors
             .subscribers
             .insert(subscriber_id, subscriber);
-        self.pane_mirrors
-            .attached_at
-            .insert(subscriber_id, Instant::now());
         self.pane_mirrors.update_wish(
             subscriber_id,
             attach.viewer_size,
@@ -524,10 +506,7 @@ impl Screen {
         subscriber_id: MirrorSubscriberId,
         resize_allowed: bool,
     ) {
-        if !self
-            .pane_mirrors
-            .unpark(subscriber_id, resize_allowed, Instant::now())
-        {
+        if !self.pane_mirrors.unpark(subscriber_id, resize_allowed) {
             return;
         }
         let pane_id = match self.pane_mirrors.subscribers.get(&subscriber_id) {
@@ -721,8 +700,6 @@ impl Screen {
         for (_, subscriber) in self.pane_mirrors.subscribers.drain() {
             subscriber.outbox.close(reason);
         }
-        self.pane_mirrors.attached_at.clear();
-        self.pane_mirrors.viewed_panes.clear();
     }
 
     pub(crate) fn set_mirror_resizes_source_pane(&mut self, resizes_source_pane: bool) {
@@ -737,63 +714,7 @@ impl Screen {
         if self.apply_mirror_pins() {
             let _ = self.render(None);
         }
-        self.sync_viewed_panes(Instant::now());
         self.schedule_mirror_tick();
-    }
-
-    fn viewed_panes_at(&self, now: Instant) -> HashSet<PaneId> {
-        self.pane_mirrors
-            .subscribers
-            .iter()
-            .filter(|(subscriber_id, _)| {
-                self.pane_mirrors
-                    .attached_at
-                    .get(subscriber_id)
-                    .map(|at| now.saturating_duration_since(*at) >= MIRROR_SEEN_AFTER)
-                    .unwrap_or(false)
-            })
-            .map(|(_, subscriber)| subscriber.pane_id)
-            .collect()
-    }
-
-    fn next_seen_deadline(&self, now: Instant) -> Option<Instant> {
-        if self.viewed_panes_at(now) != self.pane_mirrors.viewed_panes {
-            return Some(now);
-        }
-        self.pane_mirrors
-            .attached_at
-            .values()
-            .map(|at| *at + MIRROR_SEEN_AFTER)
-            .filter(|deadline| *deadline > now)
-            .min()
-    }
-
-    pub(crate) fn sync_viewed_panes(&mut self, now: Instant) {
-        let viewed = self.viewed_panes_at(now);
-        if viewed == self.pane_mirrors.viewed_panes {
-            return;
-        }
-        let at = crate::attention::now_ms();
-        let started: Vec<PaneId> = viewed
-            .difference(&self.pane_mirrors.viewed_panes)
-            .copied()
-            .collect();
-        let ended: Vec<PaneId> = self
-            .pane_mirrors
-            .viewed_panes
-            .difference(&viewed)
-            .copied()
-            .collect();
-        for pane_id in started {
-            self.attention
-                .set_viewed_elsewhere(pane_id.into(), true, at);
-        }
-        for pane_id in ended {
-            self.attention
-                .set_viewed_elsewhere(pane_id.into(), false, at);
-        }
-        self.pane_mirrors.viewed_panes = viewed;
-        self.flush_attention(true);
     }
 
     pub(crate) fn apply_mirror_pins(&mut self) -> bool {
@@ -834,11 +755,7 @@ impl Screen {
     fn next_mirror_deadline(&self, now: Instant) -> Option<Instant> {
         let view_deadline = self.next_live_view_deadline();
         let lease_deadline = self.pane_mirrors.next_lease_expiry(now);
-        let seen_deadline = self.next_seen_deadline(now);
-        [view_deadline, lease_deadline, seen_deadline]
-            .into_iter()
-            .flatten()
-            .min()
+        [view_deadline, lease_deadline].into_iter().flatten().min()
     }
 
     pub(crate) fn schedule_mirror_tick(&mut self) {
@@ -875,7 +792,6 @@ impl Screen {
         if self.apply_mirror_pins() || redraw {
             let _ = self.render(None);
         }
-        self.sync_viewed_panes(now);
         self.schedule_mirror_tick();
     }
 }
