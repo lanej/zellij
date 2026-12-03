@@ -13380,6 +13380,70 @@ pub fn cli_pipe_is_released_when_plugin_panics_while_handling_it() {
     );
 }
 
+#[test]
+fn existing_plugin_pipe_rejects_missing_receiver_without_creating_a_pane() {
+    let work = tempdir().unwrap();
+    let plugin_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../zellij-utils/assets/plugins/fixture-plugin-for-tests.wasm");
+    assert!(plugin_path.is_file());
+    let (sender, server, screen, teardown) = create_plugin_thread_with_server_receiver(
+        Some(work.path().to_owned()),
+        Some(BTreeMap::new()),
+    );
+    sender
+        .send(PluginInstruction::CliPipe {
+            pipe_id: "existing-only-test".to_owned(),
+            name: "refresh".to_owned(),
+            payload: Some("payload".to_owned()),
+            plugin: Some(format!("existing-plugin:file:{}", plugin_path.display())),
+            args: None,
+            configuration: None,
+            floating: None,
+            pane_id_to_replace: None,
+            pane_title: None,
+            cwd: None,
+            skip_cache: false,
+            cli_client_id: 1,
+            caller_pane_id: None,
+            popup: None,
+            popup_focused: true,
+            popup_capture_all_keys: false,
+            popup_outside_click: zellij_utils::data::OutsideClick::Block,
+        })
+        .unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let mut rejected = false;
+    let mut released = false;
+    while let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) {
+        let Ok((event, _)) = server.recv_timeout(remaining) else {
+            break;
+        };
+        match event {
+            ServerInstruction::LogError(errors, 1, _) => {
+                rejected |= errors
+                    .iter()
+                    .any(|error| error.contains("No existing plugin matches"));
+            },
+            ServerInstruction::UnblockCliPipeInput(pipe, _) if pipe == "existing-only-test" => {
+                released = true;
+                break;
+            },
+            _ => {},
+        }
+    }
+    teardown();
+    assert!(
+        rejected && released,
+        "a missing receiver must report an error and release the caller"
+    );
+    assert!(
+        !screen
+            .try_iter()
+            .any(|(event, _)| matches!(event, ScreenInstruction::AddPlugin(..))),
+        "an existing-only pipe must not create a replacement plugin pane"
+    );
+}
+
 enum NestedKeybindsAnswer {
     Reply(zellij_utils::data::NestedSessionKeybindsResponse),
     NeverAnswer,
@@ -13942,6 +14006,60 @@ fn plugin_env_with_permissions(granted: &[PermissionType]) -> super::plugin_map:
     let env = plugin_env_without_read_pane_contents();
     *env.permissions.lock().unwrap() = Some(granted.iter().cloned().collect());
     env
+}
+
+#[test]
+fn cached_permission_subset_preserves_preapproval_and_explicit_decisions_replace_it() {
+    let work = tempdir().unwrap();
+    let cache_path = work.path().join("permissions.kdl");
+    let mut env = plugin_env_with_permissions(&[]);
+    let plugin = env.plugin.location.to_string();
+    let requested = vec![PermissionType::ReadApplicationState];
+    let preapproved = vec![
+        PermissionType::ReadApplicationState,
+        PermissionType::FullHdAccess,
+    ];
+    let mut cache = PermissionCache::from_path_or_default(Some(cache_path.clone()));
+    cache.cache(plugin.clone(), preapproved.clone());
+    cache.write_to_file().unwrap();
+
+    super::wasm_bridge::apply_permission_result(
+        &mut env,
+        requested.clone(),
+        PermissionStatus::Granted,
+        Some(cache_path.clone()),
+        false,
+    )
+    .unwrap();
+    assert_eq!(
+        *env.permissions.lock().unwrap(),
+        Some(requested.iter().cloned().collect()),
+        "each instance receives only the permissions it requested"
+    );
+    let cache = PermissionCache::from_path_or_default(Some(cache_path.clone()));
+    assert_eq!(
+        cache.get_permissions(plugin.clone()).map(Vec::len),
+        Some(preapproved.len())
+    );
+    assert!(cache.check_permissions(plugin.clone(), &preapproved));
+
+    // An explicit user decision still replaces the complete grant; cached
+    // subsets must not turn permission replacement or denial into a union.
+    for (status, expected) in [
+        (PermissionStatus::Granted, requested.clone()),
+        (PermissionStatus::Denied, vec![]),
+    ] {
+        super::wasm_bridge::apply_permission_result(
+            &mut env,
+            requested.clone(),
+            status,
+            Some(cache_path.clone()),
+            true,
+        )
+        .unwrap();
+        let cache = PermissionCache::from_path_or_default(Some(cache_path.clone()));
+        assert_eq!(cache.get_permissions(plugin.clone()), Some(&expected));
+    }
 }
 
 fn session_pane_commands() -> Vec<(zellij_utils::data::PluginCommand, PermissionType)> {

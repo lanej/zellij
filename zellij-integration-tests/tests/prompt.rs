@@ -394,6 +394,7 @@ fn pipe_action(
         payload: payload.map(|p| p.to_owned()),
         args: args.map(|a| a.parse().unwrap()),
         plugin: plugin.map(|p| p.to_owned()),
+        existing_plugin: None,
         plugin_configuration: None,
         force_launch_plugin: plugin.is_some(),
         skip_plugin_cache: false,

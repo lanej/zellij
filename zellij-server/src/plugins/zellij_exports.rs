@@ -1688,12 +1688,10 @@ fn request_permission(env: &PluginEnv, permissions: Vec<PermissionType>) -> Resu
     {
         return env
             .senders
-            .send_to_plugin(PluginInstruction::PermissionRequestResult(
+            .send_to_plugin(PluginInstruction::PermissionRequestResultCached(
                 env.plugin_id,
                 Some(acting_client(env)),
                 permissions.to_vec(),
-                PermissionStatus::Granted,
-                None,
             ));
     }
 

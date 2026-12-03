@@ -2222,6 +2222,7 @@ impl Action {
                 payload,
                 args,
                 plugin,
+                existing_plugin,
                 plugin_configuration,
                 force_launch_plugin,
                 skip_plugin_cache,
@@ -2240,6 +2241,12 @@ impl Action {
                     .or_else(|| Some(current_dir));
                 let skip_cache = skip_plugin_cache;
                 let pipe_id = Uuid::new_v4().to_string();
+                // Keep the existing wire field: an older server must see an
+                // unknown target, never silently downgrade existing-only delivery
+                // to a broadcast or a plugin launch.
+                let plugin = existing_plugin
+                    .map(|url| format!("existing-plugin:{url}"))
+                    .or(plugin);
                 Ok(vec![Action::CliPipe {
                     pipe_id,
                     name,

@@ -276,6 +276,7 @@ fn main() {
             payload,
             args,
             plugin,
+            existing_plugin,
             plugin_configuration,
         })) = opts.command
         {
@@ -284,6 +285,7 @@ fn main() {
                 payload,
                 args,
                 plugin,
+                existing_plugin,
                 plugin_configuration,
 
                 force_launch_plugin: false,
