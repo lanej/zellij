@@ -70,6 +70,7 @@ fn send_to_the_fixture(zellij: &TestSession, name: &str, args: &[(&str, &str)]) 
         payload: None,
         args,
         plugin: Some(fixture_plugin_url()),
+        existing_plugin: None,
         plugin_configuration: None,
         force_launch_plugin: false,
         skip_plugin_cache: false,

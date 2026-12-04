@@ -1214,6 +1214,9 @@ tail -f /tmp/my-live-logfile | zellij pipe --name logs --plugin https://example.
         /// will be sent to all plugins, if specified and is not running, the plugin will be launched
         #[clap(short, long, value_parser, display_order(3))]
         plugin: Option<String>,
+        /// Send only to existing instances of this plugin URL or alias; never launch a plugin
+        #[clap(long, value_parser, conflicts_with = "plugin")]
+        existing_plugin: Option<String>,
         /// The plugin configuration (note: the same plugin with different configuration is
         /// considered a different plugin for the purposes of determining the pipe destination)
         #[clap(short('c'), long, value_parser, display_order(4))]
@@ -1982,6 +1985,12 @@ tail -f /tmp/my-live-logfile | zellij action pipe --name logs --plugin https://e
         /// will be sent to all plugins, if specified and is not running, the plugin will be launched
         #[clap(short, long, value_parser, display_order(3))]
         plugin: Option<String>,
+        /// Send only to existing instances of this plugin URL or alias; never launch a plugin
+        #[clap(long, value_parser, conflicts_with_all = [
+            "plugin", "force_launch_plugin", "skip_plugin_cache",
+            "floating_plugin", "in_place_plugin", "plugin_cwd", "plugin_title", "popup"
+        ])]
+        existing_plugin: Option<String>,
         /// The plugin configuration (note: the same plugin with different configuration is
         /// considered a different plugin for the purposes of determining the pipe destination)
         #[clap(short('c'), long, value_parser, display_order(4))]
@@ -2361,6 +2370,75 @@ mod tests {
     fn max_panes_must_be_at_least_one() {
         assert!(try_parse(&["--max-panes", "0"]).is_err());
         assert_eq!(try_parse(&["--max-panes", "1"]).unwrap().max_panes, Some(1));
+    }
+
+    #[test]
+    fn existing_plugin_pipe_preserves_configuration_and_uses_a_fail_closed_wire_target() {
+        use crate::input::{actions::Action, layout::RunPluginOrAlias};
+
+        let cli = try_parse(&[
+            "action",
+            "pipe",
+            "--existing-plugin",
+            "file:/tmp/status.wasm",
+            "--plugin-configuration",
+            "role=bar",
+            "--name",
+            "refresh",
+            "--",
+            "payload",
+        ])
+        .unwrap();
+        let Some(Command::Action(action)) = cli.command else {
+            panic!("expected action")
+        };
+        let actions =
+            Action::actions_from_cli(*action, Box::new(|| PathBuf::from("/tmp")), None).unwrap();
+        let [Action::CliPipe {
+            plugin: Some(plugin),
+            configuration: Some(configuration),
+            ..
+        }] = actions.as_slice()
+        else {
+            panic!("expected directed pipe")
+        };
+        assert_eq!(plugin, "existing-plugin:file:/tmp/status.wasm");
+        assert_eq!(configuration.get("role").map(String::as_str), Some("bar"));
+        // The legacy URL/alias resolver cannot mistake the qualifier for the
+        // inner file URL. Older servers do not launch it or broadcast it.
+        assert!(RunPluginOrAlias::from_url(plugin, &None, None, None)
+            .unwrap()
+            .get_run_plugin()
+            .is_none());
+
+        let cli = try_parse(&["pipe", "--existing-plugin", "status", "-c", "role=bar"]).unwrap();
+        assert!(
+            matches!(cli.command, Some(Command::Sessions(Sessions::Pipe {
+            existing_plugin: Some(plugin), plugin_configuration: Some(_), ..
+        })) if plugin == "status")
+        );
+    }
+
+    #[test]
+    fn existing_plugin_pipe_rejects_launch_options() {
+        for conflicting in [
+            vec!["--plugin", "status"],
+            vec!["--force-launch-plugin"],
+            vec!["--skip-plugin-cache"],
+            vec!["--floating-plugin", "true"],
+            vec!["--in-place-plugin", "true"],
+            vec!["--plugin-cwd", "/tmp"],
+            vec!["--plugin-title", "status"],
+            vec!["--popup", "center"],
+        ] {
+            let mut args = vec!["action", "pipe", "--existing-plugin", "status"];
+            args.extend(conflicting);
+            assert!(
+                try_parse(&args).is_err(),
+                "accepted conflicting args: {args:?}"
+            );
+        }
+        assert!(try_parse(&["pipe", "--existing-plugin", "status", "--plugin", "status"]).is_err());
     }
 
     #[test]

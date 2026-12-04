@@ -64,6 +64,7 @@ fn write_into(zellij: &TestSession, session: &str, terminal: &FakePtyHandle) -> 
         payload: None,
         args: Some(args.parse().unwrap()),
         plugin: Some(fixture_plugin_url()),
+        existing_plugin: None,
         plugin_configuration: None,
         force_launch_plugin: false,
         skip_plugin_cache: false,

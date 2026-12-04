@@ -2285,13 +2285,14 @@ impl WasmBridge {
             };
         }
     }
-    pub fn cache_plugin_permissions(
+    pub fn apply_plugin_permissions(
         &mut self,
         plugin_id: PluginId,
         client_id: Option<ClientId>,
         permissions: Vec<PermissionType>,
         status: PermissionStatus,
         cache_path: Option<PathBuf>,
+        persist: bool,
     ) -> Result<()> {
         let err_context = || format!("Failed to write plugin permission {plugin_id}");
 
@@ -2314,28 +2315,14 @@ impl WasmBridge {
 
         let mut running_plugin = running_plugin.lock().unwrap();
 
-        let permissions = if status == PermissionStatus::Granted {
-            permissions
-        } else {
-            vec![]
-        };
-
-        running_plugin
-            .store
-            .data_mut()
-            .set_permissions(HashSet::from_iter(permissions.clone()));
-
-        if running_plugin.store.data().plugin.is_builtin() {
-            return Ok(());
-        }
-
-        let mut permission_cache = PermissionCache::from_path_or_default(cache_path);
-        permission_cache.cache(
-            running_plugin.store.data().plugin.location.to_string(),
+        apply_permission_result(
+            running_plugin.store.data_mut(),
             permissions,
-        );
-
-        permission_cache.write_to_file().with_context(err_context)
+            status,
+            cache_path,
+            persist,
+        )
+        .with_context(err_context)
     }
     pub fn cache_plugin_events(&mut self, plugin_id: PluginId) {
         if self.shared_instance_of(plugin_id).is_some() {
@@ -2348,8 +2335,8 @@ impl WasmBridge {
             .or_insert_with(Default::default);
     }
 
-    // gets all running plugins details matching this run_plugin, if none are running, loads one and
-    // returns its details
+    // Gets matching running or loading instances. Only creates an instance
+    // when explicitly allowed; existing-only pipes must not change the layout.
     pub fn get_or_load_plugins(
         &mut self,
         run_plugin_or_alias: RunPluginOrAlias,
@@ -2363,6 +2350,7 @@ impl WasmBridge {
         cli_client_id: Option<ClientId>,
         floating_pane_coordinates: Option<FloatingPaneCoordinates>,
         should_focus: bool,
+        load_if_missing: bool,
     ) -> Vec<(PluginId, Option<ClientId>)> {
         let run_plugin = run_plugin_or_alias
             .get_run_plugin()
@@ -2384,6 +2372,9 @@ impl WasmBridge {
                         &run_plugin.configuration,
                     ) {
                         return vec![(loading_plugin_id, None)];
+                    }
+                    if !load_if_missing {
+                        return vec![];
                     }
                     match self.load_plugin(
                         &Some(run_plugin),
@@ -3099,11 +3090,11 @@ impl WasmBridge {
         run_plugin: &RunPlugin,
         skip_cache: bool,
     ) -> Option<Vec<(PluginId, Option<ClientId>)>> {
+        let instance_id = *self.shared_keys.get(&Self::shared_key_of(run_plugin))?;
         let plugin_config = PluginConfig::from_run_plugin(run_plugin)?;
         if !self.module_is_shared(&plugin_config, skip_cache) {
             return None;
         }
-        let instance_id = *self.shared_keys.get(&Self::shared_key_of(run_plugin))?;
         let info = self.shared_instances.get(&instance_id)?;
         let matching_slots: Vec<PluginId> = {
             let plugin_map = self.plugin_map.lock().unwrap();
@@ -3813,6 +3804,30 @@ fn change_host_dir_of_running_plugin(
     drop(std::mem::replace(&mut plugin_env.wasi_ctx, wasi_ctx));
     plugin_env.plugin_cwd = new_host_dir.clone();
     Ok(())
+}
+
+pub(super) fn apply_permission_result(
+    env: &mut PluginEnv,
+    permissions: Vec<PermissionType>,
+    status: PermissionStatus,
+    cache_path: Option<PathBuf>,
+    persist: bool,
+) -> std::io::Result<()> {
+    let permissions = if status == PermissionStatus::Granted {
+        permissions
+    } else {
+        vec![]
+    };
+    env.set_permissions(HashSet::from_iter(permissions.clone()));
+
+    // A cache hit only activates the requested permissions for this instance.
+    // Rewriting it would replace a broader grant used by another plugin role.
+    if !persist || env.plugin.is_builtin() {
+        return Ok(());
+    }
+    let mut permission_cache = PermissionCache::from_path_or_default(cache_path);
+    permission_cache.cache(env.plugin.location.to_string(), permissions);
+    permission_cache.write_to_file()
 }
 
 pub(crate) fn is_hover(event: &Event) -> bool {

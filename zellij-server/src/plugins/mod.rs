@@ -145,6 +145,7 @@ pub enum PluginInstruction {
         PermissionStatus,
         Option<PathBuf>,
     ),
+    PermissionRequestResultCached(PluginId, Option<ClientId>, Vec<PermissionType>),
     DumpLayout(SessionLayoutMetadata, ClientId, Option<NotificationEnd>),
     ListClientsMetadata(SessionLayoutMetadata, ClientId, Option<NotificationEnd>),
     DumpLayoutToPlugin {
@@ -321,7 +322,8 @@ impl From<&PluginInstruction> for PluginContext {
             PluginInstruction::PluginSubscribedToEvents(..) => {
                 PluginContext::PluginSubscribedToEvents
             },
-            PluginInstruction::PermissionRequestResult(..) => {
+            PluginInstruction::PermissionRequestResult(..)
+            | PluginInstruction::PermissionRequestResultCached(..) => {
                 PluginContext::PermissionRequestResult
             },
             PluginInstruction::DumpLayout(..) => PluginContext::DumpLayout,
@@ -972,19 +974,38 @@ pub(crate) fn plugin_thread_main(
                         .send_to_screen(ScreenInstruction::ClearHintTextCache);
                 }
             },
-            PluginInstruction::PermissionRequestResult(
-                plugin_id,
-                client_id,
-                permissions,
-                status,
-                cache_path,
-            ) => {
-                if let Err(e) = wasm_bridge.cache_plugin_permissions(
+            instruction @ (PluginInstruction::PermissionRequestResult(..)
+            | PluginInstruction::PermissionRequestResultCached(..)) => {
+                let (plugin_id, client_id, permissions, status, cache_path, persist) =
+                    match instruction {
+                        PluginInstruction::PermissionRequestResult(
+                            plugin_id,
+                            client_id,
+                            permissions,
+                            status,
+                            cache_path,
+                        ) => (plugin_id, client_id, permissions, status, cache_path, true),
+                        PluginInstruction::PermissionRequestResultCached(
+                            plugin_id,
+                            client_id,
+                            permissions,
+                        ) => (
+                            plugin_id,
+                            client_id,
+                            permissions,
+                            PermissionStatus::Granted,
+                            None,
+                            false,
+                        ),
+                        _ => unreachable!(),
+                    };
+                if let Err(e) = wasm_bridge.apply_plugin_permissions(
                     plugin_id,
                     client_id,
                     permissions,
                     status,
                     cache_path,
+                    persist,
                 ) {
                     log::error!("{}", e);
                 }
@@ -1154,6 +1175,21 @@ pub(crate) fn plugin_thread_main(
                 let mut args = args;
                 if let Some(args) = args.as_mut() {
                     zellij_utils::prompt::strip_caller_args(args);
+                }
+                if popup.is_some()
+                    && plugin
+                        .as_deref()
+                        .is_some_and(|url| url.starts_with("existing-plugin:"))
+                {
+                    let _ = bus.senders.send_to_server(ServerInstruction::LogError(
+                        vec!["An existing-plugin pipe cannot create a popup".to_owned()],
+                        cli_client_id,
+                        None,
+                    ));
+                    let _ = bus
+                        .senders
+                        .send_to_server(ServerInstruction::UnblockCliPipeInput(pipe_id, None));
+                    continue;
                 }
                 if let (Some(placement), Some(plugin_url)) = (popup, plugin.as_ref()) {
                     let pipe_message = PipeMessage::new(
@@ -1801,6 +1837,12 @@ fn pipe_to_specific_plugins(
 ) {
     let is_private = true;
     let size = Size::default();
+    // The qualifier lives in the existing wire field so an older server sees
+    // an unresolved target instead of ignoring a new field and broadcasting.
+    let (plugin_url, load_if_missing) = match plugin_url.strip_prefix("existing-plugin:") {
+        Some(url) => (url, false),
+        None => (plugin_url, true),
+    };
     match RunPluginOrAlias::from_url(
         &plugin_url,
         configuration,
@@ -1821,7 +1863,22 @@ fn pipe_to_specific_plugins(
                 cli_client_id,
                 floating_pane_coordinates,
                 should_focus.unwrap_or(false),
+                load_if_missing,
             );
+            if !load_if_missing && all_plugin_ids.is_empty() {
+                let error =
+                    format!("No existing plugin matches {plugin_url}; no plugin was launched");
+                match cli_client_id {
+                    Some(client_id) => {
+                        let _ = bus.senders.send_to_server(ServerInstruction::LogError(
+                            vec![error],
+                            client_id,
+                            None,
+                        ));
+                    },
+                    None => log::error!("{error}"),
+                }
+            }
             for (plugin_id, client_id) in all_plugin_ids {
                 pipe_messages.push((
                     Some(plugin_id),
