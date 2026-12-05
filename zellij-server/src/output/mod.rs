@@ -395,7 +395,14 @@ fn flatten_kitty_frame(kitty_input: KittyFrameInput, out: &mut Vec<GraphicsRecor
         let mut stale: Vec<(KittyChunkKey, u32, u32)> = host_state
             .live_placements
             .iter()
-            .filter(|(key, _)| key.pane_id == pane_id && !current.contains_key(key))
+            .filter(|(key, record)| {
+                key.pane_id == pane_id
+                    && current.get(*key).is_none_or(|chunk| {
+                        // The host identifies a placement by both IDs. A change of
+                        // raster needs a delete even when the pane's UID is stable.
+                        (chunk.internal_image_id, chunk.scaled_image) != record.image_key
+                    })
+            })
             .map(|(key, record)| (key.clone(), record.host_image_id, record.host_placement_id))
             .collect();
         stale.sort_by_key(|(key, _, _)| (key.placement_uid, key.sub_index));
@@ -1376,7 +1383,14 @@ fn serialize_kitty_frame(kitty_input: KittyFrameInput) -> Result<String> {
         let mut stale: Vec<(KittyChunkKey, u32, u32)> = host_state
             .live_placements
             .iter()
-            .filter(|(key, _)| key.pane_id == pane_id && !current.contains_key(key))
+            .filter(|(key, record)| {
+                key.pane_id == pane_id
+                    && current.get(*key).is_none_or(|chunk| {
+                        // The host identifies a placement by both IDs. A change of
+                        // raster needs a delete even when the pane's UID is stable.
+                        (chunk.internal_image_id, chunk.scaled_image) != record.image_key
+                    })
+            })
             .map(|(key, record)| (key.clone(), record.host_image_id, record.host_placement_id))
             .collect();
         stale.sort_by_key(|(key, _, _)| (key.placement_uid, key.sub_index));
@@ -3723,7 +3737,19 @@ impl OutputBuffer {
         row: &Row,
         viewport_width: usize,
     ) -> Vec<TerminalCharacter> {
-        let mut terminal_characters: Vec<TerminalCharacter> = row.columns.iter().cloned().collect();
+        // kitty image placeholder cells reach the host as blanks: the image is drawn over
+        // them, and forwarded as-is the host would resolve them against its own image ids
+        let mut terminal_characters: Vec<TerminalCharacter> = row
+            .columns
+            .iter()
+            .map(|character| {
+                if character.character == crate::panes::kitty_graphics::PLACEHOLDER_CHAR {
+                    TerminalCharacter::new_styled(' ', character.styles.clone())
+                } else {
+                    character.clone()
+                }
+            })
+            .collect();
         // pad row
         let row_width = row.width();
         if row_width < viewport_width {
