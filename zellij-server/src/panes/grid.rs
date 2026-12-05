@@ -2421,41 +2421,10 @@ impl Grid {
         if image_width == 0 || image_height == 0 {
             return None;
         }
-        // a missing c= or r= is derived from the image's aspect ratio, both
-        // missing means the image's own size, as in KittyGrid::place
-        let (columns, rows) = match (placement.columns as usize, placement.rows as usize) {
-            (0, 0) => (
-                image_width.div_ceil(cell.width),
-                image_height.div_ceil(cell.height),
-            ),
-            (columns, 0) => {
-                let height_px =
-                    (columns * cell.width) as f64 * image_height as f64 / image_width as f64;
-                (
-                    columns,
-                    std::cmp::max((height_px / cell.height as f64).ceil() as usize, 1),
-                )
-            },
-            (0, rows) => {
-                let width_px =
-                    (rows * cell.height) as f64 * image_width as f64 / image_height as f64;
-                (
-                    std::cmp::max((width_px / cell.width as f64).ceil() as usize, 1),
-                    rows,
-                )
-            },
-            (columns, rows) => (columns, rows),
-        };
-        let box_width = columns.checked_mul(cell.width)?;
-        let box_height = rows.checked_mul(cell.height)?;
-        let scale = f64::min(
-            box_width as f64 / image_width as f64,
-            box_height as f64 / image_height as f64,
-        );
-        let fit_width = ((image_width as f64 * scale).round() as usize).clamp(1, box_width);
-        let fit_height = ((image_height as f64 * scale).round() as usize).clamp(1, box_height);
-        let image_x = (box_width - fit_width) / 2;
-        let image_y = (box_height - fit_height) / 2;
+        let (bounds, fitted) = placement.fitted_size(cell, image_width, image_height)?;
+        let (fit_width, fit_height) = (fitted.width, fitted.height);
+        let image_x = (bounds.width - fit_width) / 2;
+        let image_y = (bounds.height - fit_height) / 2;
         // the run's pixels inside the box, clipped to the fitted image
         let run_left = (run.start_column as usize) * cell.width;
         let run_top = (run.image_row as usize) * cell.height;

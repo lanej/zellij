@@ -4,7 +4,7 @@ use std::io::Write;
 
 use super::parser::{DecodedImage, KittyError, KittyErrorCode, KittyFormat};
 use crate::panes::sixel::PixelRect;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 pub const DEFAULT_KITTY_STORE_QUOTA_BYTES: usize = 335_544_320;
 
@@ -224,17 +224,53 @@ impl KittyImageStore {
         self.evict_to_fit(incoming, Some(id));
         self.total_bytes + incoming <= self.quota_bytes
     }
+    /// Called after a normal reservation fails, so unreferenced images have
+    /// already been evicted and the requested variant is absent from the cache.
+    pub fn reserve_replacement(
+        &mut self,
+        id: InternalImageId,
+        live: &HashSet<ScaledImageKey>,
+        bytes: usize,
+    ) -> bool {
+        let Some(stored) = self.images.get(&id) else {
+            return false;
+        };
+        let reclaimable: usize = stored
+            .image
+            .scaled_variants
+            .iter()
+            .filter(|(key, _)| !live.contains(key))
+            .map(|(_, pixels)| pixels.len())
+            .sum();
+        if bytes
+            > self
+                .quota_bytes
+                .saturating_sub(self.total_bytes - reclaimable)
+        {
+            return false;
+        }
+        self.retain_scaled_variants(id, |key| live.contains(key));
+        true
+    }
     pub fn clear_scaled_variants(&mut self, id: InternalImageId) {
+        self.retain_scaled_variants(id, |_| false);
+    }
+    pub fn retain_scaled_variants(
+        &mut self,
+        id: InternalImageId,
+        keep: impl Fn(&ScaledImageKey) -> bool,
+    ) {
         if let Some(stored) = self.images.get_mut(&id) {
-            self.total_bytes -= stored
-                .image
-                .scaled_variants
-                .drain()
-                .map(|(_, bytes)| bytes.len())
-                .sum::<usize>();
-            stored
-                .base64_cache
-                .retain(|(cached_variant, _), _| cached_variant.is_none());
+            stored.image.scaled_variants.retain(|key, pixels| {
+                let retain = keep(key);
+                if !retain {
+                    self.total_bytes -= pixels.len();
+                }
+                retain
+            });
+            stored.base64_cache.retain(|(key, _), _| {
+                key.is_none_or(|key| stored.image.scaled_variants.contains_key(&key))
+            });
         }
     }
     pub fn refcount(&self, id: InternalImageId) -> Option<usize> {

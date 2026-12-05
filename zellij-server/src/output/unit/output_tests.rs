@@ -2187,6 +2187,111 @@ fn extract_kitty_commands(output: &str) -> Vec<Vec<u8>> {
 }
 
 #[test]
+fn kitty_replacing_a_host_raster_removes_only_the_old_placement() {
+    use super::super::{flatten_kitty_frame, KittyFrameInput};
+    use zellij_utils::structured_render::GraphicsRecord;
+
+    for structured in [false, true] {
+        let parts = create_test_kitty_parts();
+        let internal = store_test_kitty_image(&parts.0, 30, 40);
+        let mut host = HostKittyState::default();
+        // Observe placement operations on the output wire in both client formats.
+        let mut frame = |chunks: Vec<KittyImageChunk>| -> Vec<(bool, u64, u64)> {
+            if structured {
+                let pane = PaneId::Terminal(1);
+                let mut records = vec![];
+                flatten_kitty_frame(
+                    KittyFrameInput {
+                        chunks_by_pane: HashMap::from([(pane, chunks)]),
+                        rendered_panes: HashSet::from([pane]),
+                        visible_panes: None,
+                        kitty_image_store: &mut parts.0.borrow_mut(),
+                        host_state: &mut host,
+                        host_display_cleared: false,
+                        compressed: false,
+                        local_media: false,
+                    },
+                    &mut records,
+                );
+                records
+                    .into_iter()
+                    .filter_map(|record| match record {
+                        GraphicsRecord::Placement {
+                            image_id,
+                            placement_id,
+                            ..
+                        } => Some((true, image_id, placement_id)),
+                        GraphicsRecord::DeletePlacement {
+                            image_id,
+                            placement_id,
+                        } => Some((false, image_id, placement_id)),
+                        GraphicsRecord::DeleteImage { .. } => {
+                            panic!("a sibling still uses the previous image")
+                        },
+                        _ => None,
+                    })
+                    .collect()
+            } else {
+                let output = run_kitty_frame(&parts, chunks, None);
+                let mut parser = KittyCommandParser::new();
+                extract_kitty_commands(&output)
+                    .iter()
+                    .filter_map(|raw| parser.parse(raw))
+                    .map(Result::unwrap)
+                    .filter(|command| {
+                        matches!(command.action, KittyAction::Delete | KittyAction::Display)
+                    })
+                    .map(|command| {
+                        (
+                            command.action == KittyAction::Display,
+                            command.image_id.unwrap() as u64,
+                            command.placement_id.unwrap() as u64,
+                        )
+                    })
+                    .collect()
+            }
+        };
+        let mut moved = kitty_chunk(internal, 1, 0, 0);
+        let sibling = kitty_chunk(internal, 2, 6, 0);
+        let initial = frame(vec![moved, sibling]);
+        assert_eq!(initial.len(), 2);
+        assert_eq!(initial[0].1, initial[1].1);
+        assert_ne!(initial[0].2, initial[1].2);
+
+        let variant = ScaledImageKey {
+            source: PixelRect {
+                x: 0,
+                y: 0,
+                width: 30,
+                height: 40,
+            },
+            size: (60, 80),
+        };
+        parts
+            .0
+            .borrow_mut()
+            .add_scaled_variant(internal, variant, vec![0; 60 * 80 * 4]);
+        moved.scaled_image = Some(variant);
+        let swapped = frame(vec![moved, sibling]);
+        assert_eq!(
+            swapped.len(),
+            2,
+            "old host placement must be removed before its replacement"
+        );
+        assert_eq!(swapped[0], (false, initial[0].1, initial[0].2));
+        assert!(swapped[1].0 && swapped[1].1 != initial[0].1);
+
+        moved.cell_x += 1;
+        assert_eq!(
+            frame(vec![moved, sibling]),
+            vec![swapped[1]],
+            "moving within the same raster reuses its host placement"
+        );
+        assert!(frame(vec![moved, sibling]).is_empty());
+    }
+}
+
+#[test]
 fn kitty_emitted_bytes_roundtrip_through_our_parser() {
     let parts = create_test_kitty_parts();
     let internal = store_test_kitty_image(&parts.0, 40, 80);

@@ -7471,6 +7471,149 @@ fn kitty_deleting_one_virtual_placement_keeps_the_other_visible() {
 }
 
 #[test]
+fn kitty_resizing_a_virtual_placement_reclaims_only_unused_rasters() {
+    use crate::panes::kitty_graphics::PLACEHOLDER_CHAR;
+    let (mut grid, store) = new_kitty_grid(10, 20);
+    *store.borrow_mut() = KittyImageStore::with_quota(10_000);
+    let mut parser = vt_parser::Parser::new();
+    let mut interceptor = KittyApcInterceptor::new();
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc(
+            "a=T,U=1,f=32,s=20,v=20,i=42,p=1,c=3,r=2,q=2",
+            &rgba_raster(20, 20),
+        ),
+    );
+    let cells = format!(
+        "\x1b[38;5;42m\x1b[58;5;1m{p}\u{0305}{p}\x1b[0m",
+        p = PLACEHOLDER_CHAR
+    );
+    feed_kitty_bytes(&mut grid, &mut parser, &mut interceptor, cells.as_bytes());
+    // A second placement of the same source at a distinct scale remains live.
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc("a=p,U=1,i=42,p=2,c=1,r=1,q=2", &[]),
+    );
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        format!("\x1b[2;1H\x1b[38;5;42m\x1b[58;5;2m{PLACEHOLDER_CHAR}\x1b[0m").as_bytes(),
+    );
+    let (_, _, first) = grid.read_changes(0, 0);
+    assert_eq!(first[0].scaled_image.unwrap().size, (30, 30));
+    assert_eq!(first.len(), 2);
+    assert_eq!(first[1].scaled_image.unwrap().size, (10, 10));
+    // Source (20×20) plus the two active RGBA raster sizes.
+    assert_eq!(
+        store.borrow().total_bytes(),
+        (20 * 20 + 30 * 30 + 10 * 10) * 4
+    );
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc("a=p,U=1,i=42,p=1,c=4,r=2,q=2", &[]),
+    );
+    let (_, _, second) = grid.read_changes(0, 0);
+    assert_eq!(
+        second.len(),
+        2,
+        "both placements fit after the obsolete scale is released"
+    );
+    assert_eq!(second[0].scaled_image.unwrap().size, (40, 40));
+    assert_eq!(second[1].scaled_image.unwrap().size, (10, 10));
+    assert_eq!(
+        store.borrow().total_bytes(),
+        (20 * 20 + 40 * 40 + 10 * 10) * 4
+    );
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc("a=p,U=1,i=42,p=1,c=2,r=1,q=2", &[]),
+    );
+    let (_, _, restored) = grid.read_changes(0, 0);
+    assert_eq!(restored.len(), 2);
+    assert!(restored[0].scaled_image.is_none());
+    assert_eq!(store.borrow().total_bytes(), (20 * 20 + 10 * 10) * 4);
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc("a=d,d=i,i=42,p=2,q=2", &[]),
+    );
+    assert_eq!(grid.read_changes(0, 0).2.len(), 1);
+    assert_eq!(store.borrow().total_bytes(), 20 * 20 * 4);
+}
+
+#[test]
+fn kitty_explicit_placement_id_replaces_the_other_placement_type() {
+    use crate::panes::kitty_graphics::PLACEHOLDER_CHAR;
+    let (mut grid, store) = new_kitty_grid(10, 20);
+    *store.borrow_mut() = KittyImageStore::with_quota(6500);
+    let mut parser = vt_parser::Parser::new();
+    let mut interceptor = KittyApcInterceptor::new();
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc("a=T,f=32,s=10,v=20,i=42,p=1,q=2", &rgba_raster(10, 20)),
+    );
+    let uid = grid.read_changes(0, 0).2[0].placement_uid;
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc("a=p,U=1,i=42,p=1,c=2,r=2,q=2", &[]),
+    );
+    assert!(
+        grid.read_changes(0, 0).2.is_empty(),
+        "a virtual placement is invisible until cells are drawn"
+    );
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        format!("\x1b[3;1H\x1b[38;5;42m{PLACEHOLDER_CHAR}\x1b[0m").as_bytes(),
+    );
+    let virtual_chunks = grid.read_changes(0, 0).2;
+    assert_eq!(virtual_chunks.len(), 1);
+    assert_eq!(
+        (virtual_chunks[0].cell_y, virtual_chunks[0].placement_uid),
+        (2, uid)
+    );
+    // A rejected replacement preserves the scaled pixels and the original UID.
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc("a=p,i=42,p=1,c=4,r=4", &[]),
+    );
+    assert!(
+        String::from_utf8_lossy(grid.pending_messages_to_pty.last().unwrap()).contains("EINVAL")
+    );
+    assert_eq!(grid.read_changes(0, 0).2, virtual_chunks);
+    feed_kitty_bytes(&mut grid, &mut parser, &mut interceptor, b"\x1b[5;1H");
+    feed_kitty_bytes(
+        &mut grid,
+        &mut parser,
+        &mut interceptor,
+        &kitty_apc("a=p,i=42,p=1,c=3,r=2,q=2", &[]),
+    );
+    let positioned = grid.read_changes(0, 0).2;
+    assert_eq!(positioned.len(), 1);
+    assert_eq!(
+        (positioned[0].cell_y, positioned[0].placement_uid),
+        (4, uid)
+    );
+}
+
+#[test]
 fn kitty_unicode_placeholders_letterbox_the_image_in_its_box() {
     use crate::panes::kitty_graphics::PLACEHOLDER_CHAR;
     let (mut grid, _kitty_image_store) = new_kitty_grid(10, 20);
