@@ -48,6 +48,7 @@ fn test_placement(y: isize, height: usize) -> KittyPlacement {
         },
         emit_x: 0,
         emit_y: 0,
+        cropped: false,
         scaled_px: None,
         dest_cells: (2, 2),
         cell_offset: (0, 0),
@@ -178,6 +179,7 @@ fn changed_chunks_shift_cell_coordinates_by_viewport_offsets() {
 fn changed_chunks_for_scaled_placement_use_variant_space() {
     let mut grid = test_grid();
     let mut placement = test_placement(0, 40);
+    placement.source_rect.width = 10;
     placement.scaled_px = Some((20, 40));
     placement.dest_cells = (2, 2);
     grid.placements.push(placement);
