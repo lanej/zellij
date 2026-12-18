@@ -39,6 +39,8 @@ pub struct KittyPlacement {
     pub source_rect: PixelRect,
     pub emit_x: usize,
     pub emit_y: usize,
+    cropped: bool,
+    // Keep the cell-constrained size even when no scaled image is needed now.
     pub scaled_px: Option<(usize, usize)>,
     pub dest_cells: (u16, u16),
     pub cell_offset: (u32, u32),
@@ -46,12 +48,19 @@ pub struct KittyPlacement {
     pub vertical_anchor: KittyVerticalAnchor,
 }
 
+// Reuse the original raster for a native-size frame. Cell-sized crops still
+// need a separate image so we send only the requested region to the host.
+fn scaled_image_key(
+    source: PixelRect,
+    size: (usize, usize),
+    cropped: bool,
+) -> Option<ScaledImageKey> {
+    (cropped || size != (source.width, source.height)).then_some(ScaledImageKey { source, size })
+}
+
 impl KittyPlacement {
     pub fn scaled_image(&self) -> Option<ScaledImageKey> {
-        self.scaled_px.map(|size| ScaledImageKey {
-            source: self.source_rect,
-            size,
-        })
+        scaled_image_key(self.source_rect, self.scaled_px?, self.cropped)
     }
 }
 
@@ -619,11 +628,11 @@ impl KittyGrid {
             width: source_w,
             height: source_h,
         };
-        if is_scaled {
-            let variant_key = ScaledImageKey {
-                source: source_rect,
-                size: (dst_w, dst_h),
-            };
+        let cropped = (source_w, source_h) != (image_width, image_height);
+        let scaled_px = is_scaled.then_some((dst_w, dst_h));
+        if let Some(variant_key) =
+            scaled_px.and_then(|size| scaled_image_key(source_rect, size, cropped))
+        {
             let bytes = dst_w
                 .checked_mul(dst_h)
                 .and_then(|pixels| pixels.checked_mul(4))
@@ -669,10 +678,7 @@ impl KittyGrid {
             };
             self.kitty_image_store.borrow_mut().add_scaled_variant(
                 internal,
-                ScaledImageKey {
-                    source: source_rect,
-                    size: (dst_w, dst_h),
-                },
+                variant_key,
                 scaled_bytes,
             );
         }
@@ -704,11 +710,8 @@ impl KittyGrid {
             source_rect,
             emit_x: 0,
             emit_y: 0,
-            scaled_px: if is_scaled {
-                Some((dst_w, dst_h))
-            } else {
-                None
-            },
+            cropped,
+            scaled_px,
             dest_cells,
             cell_offset: (off_x as u32, off_y as u32),
             z_index: command.z_index,
@@ -1190,8 +1193,9 @@ impl KittyGrid {
                             Some((placement.display_rect.width, placement.display_rect.height));
                         placement.emit_x = 0;
                         placement.emit_y = 0;
-                        regenerations
-                            .push((placement.internal_id, placement.scaled_image().unwrap()));
+                        if let Some(key) = placement.scaled_image() {
+                            regenerations.push((placement.internal_id, key));
+                        }
                     }
                 }
                 for (internal, key) in regenerations {

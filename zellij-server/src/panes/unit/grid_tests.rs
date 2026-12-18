@@ -8152,6 +8152,43 @@ fn kitty_retransmit_to_existing_id_replaces_image() {
 }
 
 #[test]
+fn kitty_native_frames_reuse_the_source_and_follow_cell_resizes() {
+    let (mut grid, store) = new_kitty_grid(20, 40);
+    let mut parser = vt_parser::Parser::new();
+    let mut interceptor = KittyApcInterceptor::new();
+    // Rasterminal specifies both the pixel dimensions and the cell footprint.
+    for value in [17, 53] {
+        feed_kitty_bytes(
+            &mut grid,
+            &mut parser,
+            &mut interceptor,
+            &kitty_apc(
+                "a=T,f=24,s=30,v=40,c=3,r=2,i=1,p=1,C=1,q=2",
+                &vec![value; 30 * 40 * 3],
+            ),
+        );
+        let (_, _, frames) = grid.read_changes(0, 0);
+        assert_eq!(frames.len(), 1);
+        let frame = &frames[0];
+        assert!(frame.scaled_image.is_none());
+        let store = store.borrow();
+        assert_eq!(store.total_bytes(), 30 * 40 * 4);
+        assert_eq!(store.get(frame.internal_image_id).unwrap().rgba[0], value);
+    }
+    // The cell footprint is still binding after a font change.
+    for width in [12, 10] {
+        *grid.character_cell_size.borrow_mut() = Some(SizeInPixels { width, height: 20 });
+        grid.force_change_size(20, 40);
+        let (_, _, frames) = grid.read_changes(0, 0);
+        assert_eq!(frames.len(), 1);
+        let frame = &frames[0];
+        assert_eq!(frame.source_px_width, width * 3);
+        assert_eq!(frame.scaled_image.is_some(), width != 10);
+    }
+    assert_eq!(store.borrow().total_bytes(), 30 * 40 * 4);
+}
+
+#[test]
 fn kitty_c_r_scaling_produces_exact_cell_rect_and_variant() {
     let (mut grid, kitty_image_store) = new_kitty_grid(20, 40);
     let mut vte_parser = vt_parser::Parser::new();

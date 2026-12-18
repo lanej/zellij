@@ -4708,7 +4708,7 @@ impl Grid {
     }
     fn execute_kitty_command(
         &mut self,
-        command: KittyCommand,
+        mut command: KittyCommand,
     ) -> Result<KittyReplyData, KittyError> {
         match command.action {
             KittyAction::Query => {
@@ -4737,7 +4737,7 @@ impl Grid {
                 result.map(|_| KittyReplyData::from_command(&command))
             },
             KittyAction::Transmit => {
-                let image = match command.image.clone() {
+                let image = match command.image.take() {
                     Some(image) => image,
                     None => {
                         return Err(KittyError {
@@ -4762,7 +4762,7 @@ impl Grid {
             },
             KittyAction::TransmitAndDisplay | KittyAction::Display => {
                 let resolved = if command.action == KittyAction::TransmitAndDisplay {
-                    match command.image.clone() {
+                    match command.image.take() {
                         Some(image) => self.kitty_grid.transmit(&command, image).map(|id| {
                             let internal = *self
                                 .kitty_grid
