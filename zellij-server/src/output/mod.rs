@@ -1461,7 +1461,7 @@ fn serialize_kitty_frame(kitty_input: KittyFrameInput) -> Result<String> {
                             host_image_id,
                             width,
                             height,
-                            &b64,
+                            b64,
                             compressed,
                         )?;
                     }

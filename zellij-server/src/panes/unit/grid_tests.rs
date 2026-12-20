@@ -8152,6 +8152,40 @@ fn kitty_retransmit_to_existing_id_replaces_image() {
 }
 
 #[test]
+fn kitty_uploads_move_the_decoded_rgba_buffer_into_the_store() {
+    use crate::panes::kitty_graphics::{DecodedImage, KittyAction, KittyCommand, KittyFormat};
+
+    for action in [KittyAction::Transmit, KittyAction::TransmitAndDisplay] {
+        for unicode_placeholder in [false, true] {
+            let (mut grid, store) = new_kitty_grid(20, 40);
+            let bytes = vec![17; 4 * 4 * 4];
+            let original = bytes.as_ptr();
+            let command = KittyCommand {
+                action,
+                unicode_placeholder,
+                image_id: Some(7),
+                columns: 1,
+                rows: 1,
+                image: Some(DecodedImage {
+                    bytes,
+                    width: 4,
+                    height: 4,
+                    format: KittyFormat::Rgba32,
+                }),
+                ..Default::default()
+            };
+            grid.execute_kitty_command(command).unwrap();
+            let internal = grid.kitty_grid.pane_image_id_map()[&7];
+            assert_eq!(
+                store.borrow().get(internal).unwrap().rgba.as_ptr(),
+                original,
+                "{action:?}, unicode_placeholder={unicode_placeholder}"
+            );
+        }
+    }
+}
+
+#[test]
 fn kitty_native_frames_reuse_the_source_and_follow_cell_resizes() {
     let (mut grid, store) = new_kitty_grid(20, 40);
     let mut parser = vt_parser::Parser::new();

@@ -9,3 +9,17 @@ This candidate is a new wire revision relative to the pre-rebase fork. Upstream 
 Before installing this generation, regenerate dotfiles client bindings from the selected runtime commit, rebuild affected fork-specific plugins, and validate the combined client/server/plugin set. Do not send pre-rebase fork copy-mode commands to the candidate: their old numbers mean different actions. Restart existing Zellij servers and clients together. Legacy plugin mode-update projection remains available; it does not establish compatibility for fork-specific command IDs.
 
 Publication of this candidate does not promote it to stable. Keep the previous installation pin and immutable checkpoint until Linux/macOS CI and affected real-terminal workflows pass for the exact new revision.
+
+## Server Clippy
+
+Run `bash .github/scripts/check-server-clippy.sh` from the repository root
+with the pinned Rust toolchain, Clippy and jq. Server CI checks the library
+and tests for Clippy errors and new `redundant_clone` or `clone_on_copy`
+warnings. The baseline records each existing occurrence by lint, file and
+source text so unrelated line shifts do not change the result.
+
+When removing existing warnings, run the script with `--write-baseline`
+and review the diff for removals. CI never updates the baseline.
+The Kitty tests also check that uploads transfer the original RGBA buffer
+and that the encoder borrows cached strings. Clippy alone cannot verify
+these ownership changes.

@@ -343,18 +343,18 @@ impl KittyGrid {
     /// cells the application draws are the placement.
     pub fn register_virtual_transmit(
         &mut self,
-        command: &KittyCommand,
+        mut command: KittyCommand,
     ) -> Result<KittyReplyData, KittyError> {
-        let image = match command.image.clone() {
+        let image = match command.image.take() {
             Some(image) => image,
-            None => return Err(einval(command, "missing image data")),
+            None => return Err(einval(&command, "missing image data")),
         };
-        let pane_image_id = self.transmit(command, image)?;
+        let pane_image_id = self.transmit(&command, image)?;
         let internal = match self.image_ids.get(&pane_image_id).copied() {
             Some(internal) => internal,
-            None => return Err(enoent(command, "unknown image id")),
+            None => return Err(enoent(&command, "unknown image id")),
         };
-        self.upsert_virtual_placement(pane_image_id, internal, command);
+        self.upsert_virtual_placement(pane_image_id, internal, &command);
         Ok(KittyReplyData {
             image_id: Some(pane_image_id),
             image_number: command.image_number,

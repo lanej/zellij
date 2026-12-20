@@ -12368,6 +12368,13 @@ pub fn save_layout_permission_denied() {
     assert_snapshot!(format!("{:#?}", plugin_bytes_with_save));
 }
 
+fn first_plugin_render(instruction: &ScreenInstruction) -> Option<String> {
+    let ScreenInstruction::PluginBytes(assets) = instruction else {
+        return None;
+    };
+    Some(String::from_utf8_lossy(&assets.first()?.bytes).into_owned())
+}
+
 #[test]
 #[ignore]
 pub fn plugin_receives_config_change_event() {
@@ -12453,17 +12460,7 @@ pub fn plugin_receives_config_change_event() {
         .lock()
         .unwrap()
         .iter()
-        .filter_map(|i| {
-            if let ScreenInstruction::PluginBytes(plugin_render_assets) = i {
-                for plugin_render_asset in plugin_render_assets {
-                    let plugin_bytes = plugin_render_asset.bytes.clone();
-                    let plugin_output =
-                        String::from_utf8_lossy(plugin_bytes.as_slice()).to_string();
-                    return Some(plugin_output);
-                }
-            }
-            None
-        })
+        .filter_map(first_plugin_render)
         .collect::<Vec<_>>();
 
     assert!(
@@ -12580,17 +12577,7 @@ pub fn plugin_does_not_receive_event_when_config_unchanged() {
         .lock()
         .unwrap()
         .iter()
-        .filter_map(|i| {
-            if let ScreenInstruction::PluginBytes(plugin_render_assets) = i {
-                for plugin_render_asset in plugin_render_assets {
-                    let plugin_bytes = plugin_render_asset.bytes.clone();
-                    let plugin_output =
-                        String::from_utf8_lossy(plugin_bytes.as_slice()).to_string();
-                    return Some(plugin_output);
-                }
-            }
-            None
-        })
+        .filter_map(first_plugin_render)
         .collect::<Vec<_>>();
 
     assert!(
