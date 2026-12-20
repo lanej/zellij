@@ -7590,6 +7590,36 @@ fn build_three_kitty_placements(
 }
 
 #[test]
+fn kitty_transmit_reuses_the_decoded_rgba_buffer() {
+    use crate::panes::kitty_graphics::{DecodedImage, KittyAction, KittyCommand, KittyFormat};
+
+    for action in [KittyAction::Transmit, KittyAction::TransmitAndDisplay] {
+        let (mut grid, store) = new_kitty_grid(20, 40);
+        let bytes = rgba_raster(10, 20);
+        let original = bytes.as_ptr();
+        let command = KittyCommand {
+            action,
+            image_id: Some(1),
+            image: Some(DecodedImage {
+                bytes,
+                width: 10,
+                height: 20,
+                format: KittyFormat::Rgba32,
+            }),
+            ..Default::default()
+        };
+
+        grid.execute_kitty_command(command).unwrap();
+        let id = grid.kitty_grid.pane_image_id_map()[&1];
+        assert_eq!(
+            store.borrow().get(id).unwrap().rgba.as_ptr(),
+            original,
+            "{action:?}"
+        );
+    }
+}
+
+#[test]
 fn kitty_transmit_and_display_raw_rgb() {
     let (mut grid, kitty_image_store) = new_kitty_grid(20, 40);
     let mut vte_parser = vt_parser::Parser::new();
