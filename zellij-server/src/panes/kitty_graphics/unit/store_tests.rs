@@ -94,6 +94,33 @@ fn free_with_positive_refcount_retains_data_and_removes_at_zero() {
 }
 
 #[test]
+fn base64_for_borrows_the_cached_string_on_miss_and_hit() {
+    let mut store = KittyImageStore::default();
+    let id = store.store_image(rgba_image(2, 2)).unwrap();
+    let key = ScaledImageKey {
+        source: PixelRect::new(0, 0, 2, 2),
+        size: (1, 1),
+    };
+    assert!(store.base64_for(id, Some(key), false).is_none());
+    store.add_scaled_variant(id, key, vec![1, 2, 3, 4]);
+
+    for variant in [None, Some(key)] {
+        for compressed in [false, true] {
+            let encoded = store.base64_for(id, variant, compressed).unwrap();
+            let first = encoded.as_ptr();
+            let cached = &store.images[&id].base64_cache[&(variant, compressed)];
+            assert_eq!(first, cached.as_ptr());
+            let hit = store.base64_for(id, variant, compressed).unwrap();
+            assert_eq!(hit.as_ptr(), first);
+        }
+    }
+
+    assert_eq!(store.base64_for(id, Some(key), false).unwrap(), "AQIDBA==");
+    store.add_scaled_variant(id, key, vec![5, 6, 7, 8]);
+    assert_eq!(store.base64_for(id, Some(key), false).unwrap(), "BQYHCA==");
+}
+
+#[test]
 fn byte_accounting_matches_hand_computed_total_with_scaled_variants() {
     let mut store = KittyImageStore::default();
     let id_a = store.store_image(rgba_image(10, 10)).unwrap();

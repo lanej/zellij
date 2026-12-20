@@ -4,7 +4,7 @@ use std::io::Write;
 
 use super::parser::{DecodedImage, KittyError, KittyErrorCode, KittyFormat};
 use crate::panes::sixel::PixelRect;
-use std::collections::HashMap;
+use std::collections::{hash_map::Entry, HashMap};
 
 pub const DEFAULT_KITTY_STORE_QUOTA_BYTES: usize = 335_544_320;
 
@@ -152,11 +152,12 @@ impl KittyImageStore {
         id: InternalImageId,
         variant: Option<ScaledImageKey>,
         compressed: bool,
-    ) -> Option<String> {
+    ) -> Option<&str> {
         let stored = self.images.get_mut(&id)?;
-        if let Some(cached) = stored.base64_cache.get(&(variant, compressed)) {
-            return Some(cached.clone());
-        }
+        let vacant = match stored.base64_cache.entry((variant, compressed)) {
+            Entry::Occupied(entry) => return Some(entry.into_mut().as_str()),
+            Entry::Vacant(entry) => entry,
+        };
         let bytes = match variant {
             Some(key) => stored.image.scaled_variants.get(&key)?,
             None => &stored.image.rgba,
@@ -174,10 +175,7 @@ impl KittyImageStore {
         } else {
             BASE64_ENCODER.encode(bytes)
         };
-        stored
-            .base64_cache
-            .insert((variant, compressed), encoded.clone());
-        Some(encoded)
+        Some(vacant.insert(encoded).as_str())
     }
     pub fn add_scaled_variant(&mut self, id: InternalImageId, key: ScaledImageKey, bytes: Vec<u8>) {
         let lru_stamp = self.bump_lru();
