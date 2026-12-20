@@ -867,9 +867,9 @@ impl Pane for PluginPane {
         self.set_should_render(true);
     }
     fn update_theme(&mut self, theme: Styling) {
-        self.style.colors = theme.clone();
+        self.style.colors = theme;
         for grid in self.grids.values_mut() {
-            grid.update_theme(theme.clone());
+            grid.update_theme(theme);
         }
     }
     fn update_arrow_fonts(&mut self, should_support_arrow_fonts: bool) {

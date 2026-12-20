@@ -832,8 +832,8 @@ impl ServerOsApi for ServerOsInputOutput {
                     *terminal_id,
                     *cols,
                     *rows,
-                    width_in_pixels.clone(),
-                    height_in_pixels.clone(),
+                    *width_in_pixels,
+                    *height_in_pixels,
                 );
             }
         }

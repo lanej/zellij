@@ -209,7 +209,7 @@ fn create_layout_applier_fixtures(
         session_is_mirrored,
         draw_pane_frames,
         default_mode_info.mode,
-        style.clone(),
+        style,
         os_api.box_clone(),
         senders.clone(),
     );
@@ -227,7 +227,7 @@ fn create_layout_applier_fixtures(
         draw_pane_frames,
         session_is_mirrored,
         default_mode_info.mode,
-        style.clone(),
+        style,
         os_api.box_clone(),
         senders.clone(),
     );
@@ -347,7 +347,7 @@ fn create_layout_applier_fixtures_with_receivers(
         session_is_mirrored,
         draw_pane_frames,
         default_mode_info.mode,
-        style.clone(),
+        style,
         os_api.box_clone(),
         senders.clone(),
     );
@@ -365,7 +365,7 @@ fn create_layout_applier_fixtures_with_receivers(
         draw_pane_frames,
         session_is_mirrored,
         default_mode_info.mode,
-        style.clone(),
+        style,
         os_api.box_clone(),
         senders.clone(),
     );
@@ -3501,7 +3501,7 @@ fn test_override_tiled_exact_match_preservation_plugins() {
 
     let mut initial_plugin_ids = HashMap::new();
     let tab_bar_plugin = RunPluginOrAlias::from_url("zellij:tab-bar", &None, None, None).unwrap();
-    initial_plugin_ids.insert(tab_bar_plugin.clone(), vec![100]);
+    initial_plugin_ids.insert(tab_bar_plugin, vec![100]);
 
     let size = Size {
         cols: 120,
@@ -6360,7 +6360,7 @@ fn test_override_retain_terminal_but_close_plugin_panes() {
 
     let mut initial_plugin_ids = HashMap::new();
     let tab_bar_plugin = RunPluginOrAlias::from_url("zellij:tab-bar", &None, None, None).unwrap();
-    initial_plugin_ids.insert(tab_bar_plugin.clone(), vec![100]);
+    initial_plugin_ids.insert(tab_bar_plugin, vec![100]);
 
     let size = Size {
         cols: 120,

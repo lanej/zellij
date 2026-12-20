@@ -642,7 +642,7 @@ fn captures_are_announced_once_and_withdrawn() {
     let release_key = fixture.live_views.release_key.clone();
     assert_eq!(
         fixture.live_views.capture_changes(),
-        vec![(CLIENT, Some(release_key.clone()))]
+        vec![(CLIENT, Some(release_key))]
     );
     assert!(fixture.live_views.capture_changes().is_empty());
     fixture.configure("Ctrl Alt End");

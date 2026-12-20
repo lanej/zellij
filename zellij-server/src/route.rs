@@ -1769,11 +1769,11 @@ fn route_action_with_origin(
             let current_session_name = envs::get_session_name().unwrap_or_else(|_| String::new());
             if name != current_session_name {
                 let connect_to_session = ConnectToSession {
-                    name: Some(name.clone()),
-                    tab_position: tab_position.clone(),
-                    pane_id: pane_id.clone(),
-                    layout: layout.clone(),
-                    cwd: cwd.clone(),
+                    name: Some(name),
+                    tab_position,
+                    pane_id,
+                    layout,
+                    cwd,
                     switch_context: None,
                 };
                 let instruction = if close_current {
@@ -3368,7 +3368,7 @@ pub(crate) fn route_thread_main(
                             if is_watcher {
                                 // For watchers: send size to Screen for tracking, don't affect screen size
                                 send_to_screen_or_retry_queue!(
-                                    senders.clone(),
+                                    senders,
                                     ScreenInstruction::WatcherTerminalResize(client_id, new_size),
                                     instruction,
                                     retry_queue

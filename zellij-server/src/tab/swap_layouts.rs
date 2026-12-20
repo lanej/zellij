@@ -25,7 +25,6 @@ impl SwapLayouts {
         swap_layouts: (Vec<SwapTiledLayout>, Vec<SwapFloatingLayout>),
         display_area: Rc<RefCell<Size>>,
     ) -> Self {
-        let display_area = display_area.clone();
         SwapLayouts {
             swap_tiled_layouts: swap_layouts.0,
             swap_floating_layouts: swap_layouts.1,

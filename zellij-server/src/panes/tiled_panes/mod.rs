@@ -1634,7 +1634,7 @@ impl TiledPanes {
         new_screen_size.rows != display_area.rows || new_screen_size.cols != display_area.cols
     }
     pub fn force_resize(&mut self) {
-        let display_area = self.display_area.borrow().clone();
+        let display_area = *self.display_area.borrow();
         self.resize(display_area);
     }
 

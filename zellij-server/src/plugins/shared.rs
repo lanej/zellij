@@ -122,7 +122,7 @@ fn clear_call_context(running_plugin: &mut RunningPlugin) {
 }
 
 fn call_with_i32(running_plugin: &mut RunningPlugin, name: &str, value: i32) -> Result<()> {
-    let instance = running_plugin.instance.clone();
+    let instance = running_plugin.instance;
     instance
         .get_typed_func::<i32, ()>(&mut running_plugin.store, name)
         .and_then(|function| function.call(&mut running_plugin.store, value))
@@ -131,7 +131,7 @@ fn call_with_i32(running_plugin: &mut RunningPlugin, name: &str, value: i32) -> 
 }
 
 fn call_without_args(running_plugin: &mut RunningPlugin, name: &str) -> Result<()> {
-    let instance = running_plugin.instance.clone();
+    let instance = running_plugin.instance;
     instance
         .get_typed_func::<(), ()>(&mut running_plugin.store, name)
         .and_then(|function| function.call(&mut running_plugin.store, ()))
@@ -140,7 +140,7 @@ fn call_without_args(running_plugin: &mut RunningPlugin, name: &str) -> Result<(
 }
 
 fn call_returning_i32(running_plugin: &mut RunningPlugin, name: &str) -> Result<i32> {
-    let instance = running_plugin.instance.clone();
+    let instance = running_plugin.instance;
     instance
         .get_typed_func::<(), i32>(&mut running_plugin.store, name)
         .and_then(|function| function.call(&mut running_plugin.store, ()))
@@ -319,7 +319,7 @@ pub fn render_targets(
             continue;
         };
         set_call_context(running_plugin, Some(*slot_id), Some(*client_id), true);
-        let instance = running_plugin.instance.clone();
+        let instance = running_plugin.instance;
         let result = instance
             .get_typed_func::<(i32, i32, i32, i32), ()>(&mut running_plugin.store, "shared_render")
             .and_then(|render| {

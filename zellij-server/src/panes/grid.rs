@@ -5270,7 +5270,7 @@ impl Grid {
             .unwrap_or(false)
     }
     pub fn update_theme(&mut self, theme: Styling) {
-        self.style.colors = theme.clone();
+        self.style.colors = theme;
     }
     pub fn set_grapheme_mode_by_default(&mut self, grapheme_mode_by_default: bool) {
         self.grapheme_mode_by_default = grapheme_mode_by_default;
@@ -5742,7 +5742,7 @@ impl Handler for Grid {
             self.create_sixel_image();
         } else if let Some(mut ui_component_bytes) = self.ui_component_bytes.take() {
             let component_bytes = ui_component_bytes.drain(..);
-            let style = self.style.clone();
+            let style = self.style;
             let arrow_fonts = self.arrow_fonts;
             UiComponentParser::new(self, style, arrow_fonts)
                 .parse(component_bytes.collect())

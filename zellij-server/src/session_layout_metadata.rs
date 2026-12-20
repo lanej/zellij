@@ -76,7 +76,7 @@ impl SessionLayoutMetadata {
                     clients_metadata.insert(
                         *focused_client,
                         ClientMetadata {
-                            pane_id: pane.id.clone(),
+                            pane_id: pane.id,
                             command: pane.run.clone(),
                         },
                     );
@@ -99,7 +99,7 @@ impl SessionLayoutMetadata {
                     clients_metadata.insert(
                         *focused_client,
                         ClientMetadata {
-                            pane_id: pane.id.clone(),
+                            pane_id: pane.id,
                             command: pane.run.clone(),
                         },
                     );

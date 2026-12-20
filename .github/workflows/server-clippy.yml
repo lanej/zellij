@@ -38,8 +38,9 @@ jobs:
             target
           key: server-clippy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Lint server library and tests
-        run: bash .github/scripts/check-server-clippy.sh
-      - name: Check Kitty, grid and output regressions
         run: >-
-          cargo test --locked -p zellij-server --no-default-features --lib --
-          kitty_ panes::grid::grid_tests output::
+          cargo clippy --locked --no-deps -p zellij-server --no-default-features
+          --lib --tests --message-format=short --
+          -D clippy::redundant_clone -D clippy::clone_on_copy
+      - name: Run server tests
+        run: cargo test --locked -p zellij-server --no-default-features --lib

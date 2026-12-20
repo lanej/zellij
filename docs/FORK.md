@@ -12,14 +12,17 @@ Publication of this candidate does not promote it to stable. Keep the previous i
 
 ## Server Clippy
 
-Run `bash .github/scripts/check-server-clippy.sh` from the repository root
-with the pinned Rust toolchain, Clippy and jq. Server CI checks the library
-and tests for Clippy errors and new `redundant_clone` or `clone_on_copy`
-warnings. The baseline records each existing occurrence by lint, file and
-source text so unrelated line shifts do not change the result.
+Run the same check as the runtime workflow from the workspace root.
 
-When removing existing warnings, run the script with `--write-baseline`
-and review the diff for removals. CI never updates the baseline.
+```sh
+cargo clippy --locked --no-deps -p zellij-server --no-default-features --lib --tests -- \
+    -D clippy::redundant_clone -D clippy::clone_on_copy
+```
+
+Both lints fail CI. For a confirmed false positive, use a local
+`#[expect(clippy::..., reason = "...")]` on the affected expression or
+statement and explain why the clone is necessary.
+
 The Kitty tests also check that uploads transfer the original RGBA buffer
 and that the encoder borrows cached strings. Clippy alone cannot verify
 these ownership changes.

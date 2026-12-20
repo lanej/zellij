@@ -1162,7 +1162,7 @@ impl MouseHandler {
         let start_geom = tab
             .pane_being_resized_with_mouse
             .as_ref()
-            .map(|p| p.start_geom.clone());
+            .map(|p| p.start_geom);
         let pane_id = tab
             .pane_being_resized_with_mouse
             .as_ref()
@@ -2023,7 +2023,7 @@ impl MouseHandler {
                 .get_pane_with_id(pane_id)
                 .ok_or_else(|| anyhow!("Failed to find pane {pane_id:?}"))?;
             let relative_position = pane.relative_position(&event.position);
-            let mut event_for_pane = event.clone();
+            let mut event_for_pane = event;
             event_for_pane.position = relative_position;
             if let Some(mouse_event) = pane.mouse_event(&event_for_pane, client_id) {
                 if !pane.position_is_on_frame(&event.position) {
@@ -3066,7 +3066,6 @@ mod tests {
         )
         .unwrap()
         .mousebinds
-        .clone()
     }
 
     fn record(

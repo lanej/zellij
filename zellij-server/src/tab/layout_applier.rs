@@ -84,7 +84,7 @@ impl<'a> LayoutApplier<'a> {
         let terminal_emulator_color_codes = terminal_emulator_color_codes.clone();
         let character_cell_size = character_cell_size.clone();
         let connected_clients = connected_clients.clone();
-        let style = style.clone();
+        let style = *style;
         let display_area = display_area.clone();
         let os_api = os_api.clone();
         LayoutApplier {

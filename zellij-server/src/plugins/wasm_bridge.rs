@@ -505,7 +505,7 @@ impl WasmBridge {
 
                 let mut loading_context = LoadingContext::new(
                     &self,
-                    Some(zellij_cwd.clone()),
+                    Some(zellij_cwd),
                     plugin.clone(), // TODO: rename to plugin_config
                     plugin_id,
                     client_id,
@@ -556,10 +556,10 @@ impl WasmBridge {
                                     skip_cache,
                                     loading_context,
                                     senders.clone(),
-                                    engine.clone(),
-                                    plugin_cache.clone(),
+                                    engine,
+                                    plugin_cache,
                                     &mut plugin_map,
-                                    connected_clients.clone(),
+                                    connected_clients,
                                 )
                                 .start_plugin()
                                 {
@@ -591,7 +591,7 @@ impl WasmBridge {
                 } else {
                     let _ = senders
                         .send_to_background_jobs(BackgroundJob::AnimatePluginLoading(plugin_id));
-                    let mut loading_indication = LoadingIndication::new(plugin_name.clone());
+                    let mut loading_indication = LoadingIndication::new(plugin_name);
 
                     self.plugin_executor.execute_plugin_load(
                         plugin_id,
@@ -605,10 +605,10 @@ impl WasmBridge {
                                 skip_cache,
                                 loading_context,
                                 senders.clone(),
-                                engine.clone(),
-                                plugin_cache.clone(),
+                                engine,
+                                plugin_cache,
                                 &mut plugin_map,
-                                connected_clients.clone(),
+                                connected_clients,
                             )
                             .start_plugin()
                             {
@@ -718,7 +718,7 @@ impl WasmBridge {
                             Err(e) => {
                                 log::error!("{:?}", e);
                                 let stringified_error = format!("{:?}", e).replace("\n", "\n\r");
-                                handle_plugin_crash(plugin_id, stringified_error, senders.clone());
+                                handle_plugin_crash(plugin_id, stringified_error, senders);
                             },
                         }
                         let cache_dir = rp.store.data().plugin_own_data_dir.clone();
@@ -788,7 +788,7 @@ impl WasmBridge {
             self.reload_shared_instance(instance_id);
             return Ok(());
         }
-        let Some(run_plugin) = self.run_plugin_of_plugin_id(plugin_id).map(|r| r.clone()) else {
+        let Some(run_plugin) = self.run_plugin_of_plugin_id(plugin_id) else {
             log::error!("Failed to find plugin with id: {}", plugin_id);
             return Ok(());
         };
@@ -801,7 +801,7 @@ impl WasmBridge {
 
         let mut loading_indication = LoadingIndication::new(run_plugin.location.to_string());
         self.start_plugin_loading_indication(&[plugin_id], &loading_indication);
-        self.loading_plugins.insert((plugin_id, run_plugin.clone()));
+        self.loading_plugins.insert((plugin_id, run_plugin));
 
         let plugin_executor = self.plugin_executor.clone();
 
@@ -847,10 +847,10 @@ impl WasmBridge {
                     skip_cache,
                     loading_context,
                     senders.clone(),
-                    engine.clone(),
-                    plugin_cache.clone(),
+                    engine,
+                    plugin_cache,
                     &mut plugin_map,
-                    connected_clients.clone(),
+                    connected_clients,
                 )
                 .start_plugin()
                 {
@@ -924,8 +924,7 @@ impl WasmBridge {
             {
                 continue;
             }
-            let Some(run_plugin) = self.run_plugin_of_plugin_id(plugin_id).map(|r| r.clone())
-            else {
+            let Some(run_plugin) = self.run_plugin_of_plugin_id(plugin_id) else {
                 log::error!("Failed to find plugin with id: {}", plugin_id);
                 return Ok(());
             };
@@ -984,10 +983,10 @@ impl WasmBridge {
                         skip_cache,
                         loading_context,
                         senders.clone(),
-                        engine.clone(),
-                        plugin_cache.clone(),
+                        engine,
+                        plugin_cache,
                         &mut plugin_map,
-                        connected_clients.clone(),
+                        connected_clients,
                     )
                     .without_connected_clients()
                     .start_plugin()
@@ -1026,11 +1025,10 @@ impl WasmBridge {
             .unwrap()
             .set_size(pid, new_rows, new_columns);
         if let Some(instance_id) = self.shared_slot_owner.get(&pid).copied() {
-            let _s = shutdown_sender.clone();
             self.plugin_executor.execute_for_plugin(
                 instance_id,
                 move |senders, plugin_map, _connected_clients, _plugin_cache, _engine| {
-                    let _s = _s;
+                    let _shutdown_guard = shutdown_sender;
                     resize_job(senders, plugin_map, instance_id, pid, new_rows, new_columns);
                 },
             );
@@ -1223,11 +1221,7 @@ impl WasmBridge {
                                         let stringified_error =
                                             format!("{:?}", e).replace("\n", "\n\r");
 
-                                        handle_plugin_crash(
-                                            plugin_id,
-                                            stringified_error,
-                                            senders.clone(),
-                                        );
+                                        handle_plugin_crash(plugin_id, stringified_error, senders);
                                     },
                                 }
                             }
@@ -1450,7 +1444,7 @@ impl WasmBridge {
 
         // Execute each pipe message on its respective plugin's pinned thread
         let plugin_executor = self.plugin_executor.clone();
-        for (message_pid, message_cid, pipe_message) in messages.clone().into_iter() {
+        for (message_pid, message_cid, pipe_message) in messages.into_iter() {
             for (plugin_id, client_id, running_plugin, _subscriptions) in &plugins_to_update {
                 if Self::message_is_directed_at_plugin(
                     message_pid,
@@ -1896,7 +1890,7 @@ impl WasmBridge {
             .cloned()
             .filter_map(|(plugin_id, c_id, running_plugin)| {
                 if c_id == client_id {
-                    Some((plugin_id, running_plugin.clone()))
+                    Some((plugin_id, running_plugin))
                 } else {
                     None
                 }
@@ -2101,7 +2095,7 @@ impl WasmBridge {
             }
         }
         if let Some((rows, columns)) = self.cached_resizes_for_pending_plugins.remove(&plugin_id) {
-            self.resize_plugin(plugin_id, columns, rows, shutdown_sender.clone())?;
+            self.resize_plugin(plugin_id, columns, rows, shutdown_sender)?;
         }
         self.apply_cached_worker_messages(plugin_id)?;
         Ok(())
@@ -3634,7 +3628,7 @@ pub fn apply_event_to_plugin(
     senders: ThreadSenders,
     plugin_subscriptions: &HashSet<EventType>,
 ) -> Result<()> {
-    let instance = running_plugin.instance.clone();
+    let instance = running_plugin.instance;
 
     let err_context = || format!("Failed to apply event to plugin {plugin_id}");
     match check_event_permission(running_plugin.store.data(), event) {
@@ -3761,7 +3755,6 @@ pub fn apply_before_close_event_to_plugin(
     let err_context = || format!("Failed to apply event to plugin {plugin_id}");
     let event = Event::BeforeClose;
     let protobuf_event: ProtobufEvent = event
-        .clone()
         .try_into()
         .map_err(|e| anyhow!("Failed to convert to protobuf: {:?}", e))?;
     let update = instance

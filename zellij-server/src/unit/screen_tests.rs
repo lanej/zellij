@@ -3172,13 +3172,13 @@ pub fn send_cli_focus_last_pane_action() {
     // move focus 1 -> 2 -> 3
     send_cli_action_to_server(&session_metadata, move_focus_action.clone(), client_id);
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
-    send_cli_action_to_server(&session_metadata, move_focus_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, move_focus_action, client_id);
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
                                                                // move focus 3 -> 2
     send_cli_action_to_server(&session_metadata, focus_last_pane_action.clone(), client_id);
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
                                                                // move focus 2 -> 3
-    send_cli_action_to_server(&session_metadata, focus_last_pane_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, focus_last_pane_action, client_id);
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
     mock_screen.teardown(vec![server_instruction, screen_thread]);
     let snapshots = take_snapshots_and_cursor_coordinates_from_render_events(
@@ -3419,7 +3419,7 @@ pub fn send_cli_scroll_up_action() {
     // we send two actions here because only the last line in the pane is empty, so one action
     // won't show in a render
     send_cli_action_to_server(&session_metadata, cli_action.clone(), client_id);
-    send_cli_action_to_server(&session_metadata, cli_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, cli_action, client_id);
     std::thread::sleep(std::time::Duration::from_millis(100));
     mock_screen.teardown(vec![server_instruction, screen_thread]);
     let snapshots = take_snapshots_and_cursor_coordinates_from_render_events(
@@ -3462,11 +3462,11 @@ pub fn send_cli_scroll_down_action() {
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
-    send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, scroll_up_cli_action, client_id);
 
     // scroll down some
     send_cli_action_to_server(&session_metadata, scroll_down_cli_action.clone(), client_id);
-    send_cli_action_to_server(&session_metadata, scroll_down_cli_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, scroll_down_cli_action, client_id);
     std::thread::sleep(std::time::Duration::from_millis(100));
     mock_screen.teardown(vec![server_instruction, screen_thread]);
     let snapshots = take_snapshots_and_cursor_coordinates_from_render_events(
@@ -3509,14 +3509,10 @@ pub fn send_cli_scroll_to_bottom_action() {
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
-    send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, scroll_up_cli_action, client_id);
 
     // scroll to bottom
-    send_cli_action_to_server(
-        &session_metadata,
-        scroll_to_bottom_action.clone(),
-        client_id,
-    );
+    send_cli_action_to_server(&session_metadata, scroll_to_bottom_action, client_id);
     std::thread::sleep(std::time::Duration::from_millis(100));
     mock_screen.teardown(vec![server_instruction, screen_thread]);
     let snapshots = take_snapshots_and_cursor_coordinates_from_render_events(
@@ -3555,7 +3551,7 @@ pub fn send_cli_scroll_to_top_action() {
     ));
     std::thread::sleep(std::time::Duration::from_millis(100));
     // scroll to top
-    send_cli_action_to_server(&session_metadata, scroll_to_top_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, scroll_to_top_action, client_id);
     std::thread::sleep(std::time::Duration::from_millis(100));
     mock_screen.teardown(vec![server_instruction, screen_thread]);
     let snapshots = take_snapshots_and_cursor_coordinates_from_render_events(
@@ -3645,7 +3641,7 @@ pub fn send_cli_page_scroll_down_action() {
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
     send_cli_action_to_server(&session_metadata, page_scroll_up_action.clone(), client_id);
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
-    send_cli_action_to_server(&session_metadata, page_scroll_up_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, page_scroll_up_action, client_id);
 
     // scroll down
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
@@ -3741,11 +3737,7 @@ pub fn send_cli_half_page_scroll_down_action() {
         client_id,
     );
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
-    send_cli_action_to_server(
-        &session_metadata,
-        half_page_scroll_up_action.clone(),
-        client_id,
-    );
+    send_cli_action_to_server(&session_metadata, half_page_scroll_up_action, client_id);
     std::thread::sleep(std::time::Duration::from_millis(100)); // give time for the async render
 
     // scroll down
@@ -4369,11 +4361,7 @@ pub fn send_cli_toggle_pane_embed_or_float() {
     );
     std::thread::sleep(std::time::Duration::from_millis(200));
     // second time to embed
-    send_cli_action_to_server(
-        &session_metadata,
-        toggle_pane_embed_or_floating.clone(),
-        client_id,
-    );
+    send_cli_action_to_server(&session_metadata, toggle_pane_embed_or_floating, client_id);
     std::thread::sleep(std::time::Duration::from_millis(200));
     mock_screen.teardown(vec![server_instruction, screen_thread]);
     let snapshots = take_snapshots_and_cursor_coordinates_from_render_events(
@@ -4381,11 +4369,11 @@ pub fn send_cli_toggle_pane_embed_or_float() {
         size,
     );
     let _snapshot_count = snapshots.len();
-    let last_three_snapshots = snapshots.clone().into_iter().rev().take(3).rev(); // we do this to
-                                                                                  // prevent extra
-                                                                                  // renders from
-                                                                                  // throwing us
-                                                                                  // off
+    let last_three_snapshots = snapshots.into_iter().rev().take(3).rev(); // we do this to
+                                                                          // prevent extra
+                                                                          // renders from
+                                                                          // throwing us
+                                                                          // off
     for (_cursor_coordinates, snapshot) in last_three_snapshots.clone() {
         eprintln!("{}", snapshot);
     }
@@ -4420,7 +4408,7 @@ pub fn send_cli_toggle_floating_panes() {
     send_cli_action_to_server(&session_metadata, toggle_floating_panes.clone(), client_id);
     std::thread::sleep(std::time::Duration::from_millis(100));
     // toggle floating panes (will show the floated pane)
-    send_cli_action_to_server(&session_metadata, toggle_floating_panes.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, toggle_floating_panes, client_id);
     std::thread::sleep(std::time::Duration::from_millis(100));
     mock_screen.teardown(vec![server_instruction, screen_thread]);
     let snapshots = take_snapshots_and_cursor_coordinates_from_render_events(
@@ -6725,7 +6713,7 @@ fn delivery_path_a_and_b_produce_same_content() {
         );
 
     let mut pane_map = HashMap::new();
-    pane_map.insert(zellij_utils::data::PaneId::Terminal(1), contents.clone());
+    pane_map.insert(zellij_utils::data::PaneId::Terminal(1), contents);
     let mut all_pane_contents = HashMap::new();
     all_pane_contents.insert(1 as ClientId, pane_map);
     let report = PaneRenderReport {
@@ -13214,7 +13202,7 @@ pub fn keep_scroll_position_when_exiting_scroll_mode() {
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
     send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
-    send_cli_action_to_server(&session_metadata, scroll_up_cli_action.clone(), client_id);
+    send_cli_action_to_server(&session_metadata, scroll_up_cli_action, client_id);
     // leave Scroll mode: the pane should keep its scroll position
     let _ = mock_screen.to_screen.send(ScreenInstruction::ChangeMode(
         InputMode::Normal,

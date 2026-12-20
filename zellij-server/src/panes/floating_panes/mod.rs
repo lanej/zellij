@@ -452,10 +452,10 @@ impl FloatingPanes {
     ) -> PaneGeom {
         let viewport = *self.viewport.borrow();
         position.apply_floating_pane_position(
-            floating_pane_layout.x.clone(),
-            floating_pane_layout.y.clone(),
-            floating_pane_layout.width.clone(),
-            floating_pane_layout.height.clone(),
+            floating_pane_layout.x,
+            floating_pane_layout.y,
+            floating_pane_layout.width,
+            floating_pane_layout.height,
             viewport.cols,
             viewport.rows,
         );
@@ -1315,7 +1315,7 @@ impl FloatingPanes {
         let err_context = || format!("Failed to change_pane_coordinates");
 
         {
-            let viewport = { self.viewport.borrow().clone() };
+            let viewport = *self.viewport.borrow();
             let pane = self.get_pane_mut(pane_id).with_context(err_context)?;
             let mut pane_geom = pane.position_and_size();
             if let Some(pinned) = new_coordinates.pinned.as_ref() {
@@ -2002,7 +2002,7 @@ impl FloatingPanes {
         let pinned_status: std::collections::HashMap<_, _> = self
             .z_indices
             .iter()
-            .map(|id| (id.clone(), self.pane_id_is_pinned(id)))
+            .map(|id| (*id, self.pane_id_is_pinned(id)))
             .collect();
 
         self.z_indices.sort_by(|a_id, b_id| {

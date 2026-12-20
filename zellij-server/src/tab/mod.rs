@@ -1311,7 +1311,7 @@ impl Tab {
             client_display_slots.clone(),
             mode_info.clone(),
             character_cell_size.clone(),
-            stacked_resize.clone(),
+            stacked_resize,
             reserved_top_rows.clone(),
             fullscreen_covers_ui.clone(),
             session_is_mirrored,
@@ -1329,7 +1329,7 @@ impl Tab {
             client_display_slots.clone(),
             mode_info.clone(),
             character_cell_size.clone(),
-            fullscreen_covers_ui.clone(),
+            fullscreen_covers_ui,
             pane_frame_style,
             session_is_mirrored,
             default_mode_info.mode,
@@ -3569,7 +3569,7 @@ impl Tab {
             // the default geom of the first floating pane - this is just in order to give it some
             // reasonable size, when it is shown - if needed - it will be given the proper geom as if it were
             // resized
-            let viewport = { self.viewport.borrow().clone() };
+            let viewport = *self.viewport.borrow();
             let new_pane_geom = half_size_middle_geom(&viewport, 0);
             new_pane.set_active_at(Instant::now());
             new_pane.set_geom(new_pane_geom);
@@ -3697,7 +3697,7 @@ impl Tab {
             // the default geom of the first floating pane - this is just in order to give it some
             // reasonable size, when it is shown - if needed - it will be given the proper geom as if it were
             // resized
-            let viewport = { self.viewport.borrow().clone() };
+            let viewport = *self.viewport.borrow();
             let new_pane_geom = half_size_middle_geom(&viewport, 0);
             new_pane.set_active_at(Instant::now());
             new_pane.set_geom(new_pane_geom);
@@ -3811,7 +3811,7 @@ impl Tab {
             // the default geom of the first floating pane - this is just in order to give it some
             // reasonable size, when it is shown - if needed - it will be given the proper geom as if it were
             // resized
-            let viewport = { self.viewport.borrow().clone() };
+            let viewport = *self.viewport.borrow();
             let new_pane_geom = half_size_middle_geom(&viewport, 0);
             new_pane.set_active_at(Instant::now());
             new_pane.set_geom(new_pane_geom);
@@ -3996,7 +3996,7 @@ impl Tab {
             // the default geom of the first floating pane - this is just in order to give it some
             // reasonable size, when it is shown - if needed - it will be given the proper geom as if it were
             // resized
-            let viewport = { self.viewport.borrow().clone() };
+            let viewport = *self.viewport.borrow();
             let new_pane_geom = half_size_middle_geom(&viewport, 0);
             new_pane.set_active_at(Instant::now());
             new_pane.set_geom(new_pane_geom);
@@ -9866,10 +9866,10 @@ impl Tab {
         false
     }
     pub fn get_viewport(&self) -> Viewport {
-        self.viewport.borrow().clone()
+        *self.viewport.borrow()
     }
     pub fn get_display_area(&self) -> Size {
-        self.display_area.borrow().clone()
+        *self.display_area.borrow()
     }
     pub fn get_client_input_mode(&self, client_id: ClientId) -> Option<InputMode> {
         self.mode_info.borrow().get(&client_id).map(|m| m.mode)

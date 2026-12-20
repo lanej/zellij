@@ -55,7 +55,7 @@ impl<'a> StackedPanes<'a> {
             let mut panes = self.panes.borrow_mut();
             let source_pane = panes.get_mut(source_pane_id).with_context(err_context)?;
             let mut source_pane_geom = source_pane.position_and_size();
-            let mut destination_pane_geom = source_pane_geom.clone();
+            let mut destination_pane_geom = source_pane_geom;
             destination_pane_geom.y = source_pane_geom.y + 1;
             source_pane_geom.rows = Dimension::fixed(1);
             source_pane.set_geom(source_pane_geom);
@@ -92,7 +92,7 @@ impl<'a> StackedPanes<'a> {
             let mut panes = self.panes.borrow_mut();
             let source_pane = panes.get_mut(source_pane_id).with_context(err_context)?;
             let mut source_pane_geom = source_pane.position_and_size();
-            let mut destination_pane_geom = source_pane_geom.clone();
+            let mut destination_pane_geom = source_pane_geom;
             source_pane_geom.y = (source_pane_geom.y + source_pane_geom.rows.as_usize()) - 1; // -1 because we want to be at the last line of the source pane, not the next line over
             source_pane_geom.rows = Dimension::fixed(1);
             source_pane.set_geom(source_pane_geom);
@@ -459,7 +459,7 @@ impl<'a> StackedPanes<'a> {
                     .iter()
                     .nth(position_of_flexible_pane)
                     .with_context(err_context)?;
-                let mut position_for_new_pane = flexible_pane_geom.clone();
+                let mut position_for_new_pane = flexible_pane_geom;
                 position_for_new_pane
                     .rows
                     .set_inner(position_for_new_pane.rows.as_usize() - 1);
@@ -492,7 +492,7 @@ impl<'a> StackedPanes<'a> {
                 .iter()
                 .nth(position_of_flexible_pane)
                 .with_context(err_context)?;
-            let mut position_for_new_pane = flexible_pane_geom.clone();
+            let mut position_for_new_pane = flexible_pane_geom;
             position_for_new_pane
                 .rows
                 .set_inner(position_for_new_pane.rows.as_usize() - 1);
@@ -538,7 +538,7 @@ impl<'a> StackedPanes<'a> {
             }
             let is_last_pane_in_stack =
                 pane_index_in_stack == pane_count_in_stack.saturating_sub(1);
-            let mut geom_for_pane = running_stack_geom.clone();
+            let mut geom_for_pane = running_stack_geom;
             if !is_last_pane_in_stack {
                 geom_for_pane.rows = Dimension::fixed(1);
                 running_stack_geom.y += 1;
@@ -663,7 +663,7 @@ impl<'a> StackedPanes<'a> {
         other_pane_ids_and_geoms.append(&mut extra_stacked_geoms_of_main_pane);
         let mut panes = self.panes.borrow_mut();
         let mut running_y = new_stack_geom.y;
-        let mut geom_of_flexible_pane = new_stack_geom.clone();
+        let mut geom_of_flexible_pane = new_stack_geom;
         geom_of_flexible_pane
             .rows
             .decrease_inner(other_pane_ids_and_geoms.len());
@@ -738,7 +738,7 @@ impl<'a> StackedPanes<'a> {
         other_pane_ids_and_geoms.append(&mut extra_stacked_geoms_of_main_pane);
         let mut panes = self.panes.borrow_mut();
         let mut running_y = new_stack_geom.y;
-        let mut geom_of_flexible_pane = new_stack_geom.clone();
+        let mut geom_of_flexible_pane = new_stack_geom;
         geom_of_flexible_pane
             .rows
             .decrease_inner(other_pane_ids_and_geoms.len());
@@ -874,7 +874,7 @@ impl<'a> StackedPanes<'a> {
         flexible_pane_id: PaneId,
         pane_ids_that_were_resized: &mut Vec<PaneId>,
     ) {
-        let mut running_pane_geom = new_position_and_size_of_stack.clone();
+        let mut running_pane_geom = *new_position_and_size_of_stack;
         let only_one_pane_left_in_stack = all_stacked_pane_positions.len() == 1;
         let count_of_one_liners_in_stack =
             all_stacked_pane_positions.iter().len().saturating_sub(1);
@@ -923,7 +923,7 @@ impl<'a> StackedPanes<'a> {
         row_count: usize,
         logical_position: Option<usize>,
     ) {
-        let mut flexible_pane_geom = running_pane_geom.clone();
+        let mut flexible_pane_geom = *running_pane_geom;
         let mut panes = self.panes.borrow_mut();
         if let Some(pane_in_stack) = panes.get_mut(&pane_id_of_flexible_pane) {
             flexible_pane_geom.rows.set_inner(row_count);
@@ -941,7 +941,7 @@ impl<'a> StackedPanes<'a> {
         running_pane_geom: &mut PaneGeom,
         logical_position: Option<usize>,
     ) {
-        let mut one_liner_geom = running_pane_geom.clone();
+        let mut one_liner_geom = *running_pane_geom;
         let mut panes = self.panes.borrow_mut();
         if let Some(pane_in_stack) = panes.get_mut(&pane_id_of_one_liner_pane) {
             one_liner_geom.rows = Dimension::fixed(1);
@@ -956,11 +956,11 @@ impl<'a> StackedPanes<'a> {
         position_and_size_of_stack: PaneGeom,
         all_stacked_pane_positions: &mut Vec<(PaneId, PaneGeom)>,
     ) -> Option<(PaneGeom, PaneGeom, PaneId)> {
-        let mut new_position_and_size_of_stack = position_and_size_of_stack.clone();
+        let mut new_position_and_size_of_stack = position_and_size_of_stack;
         let rows_for_broken_out_pane = new_position_and_size_of_stack
             .rows
             .split_out(all_stacked_pane_positions.len() as f64);
-        let mut position_and_size_of_broken_out_pane = position_and_size_of_stack.clone();
+        let mut position_and_size_of_broken_out_pane = position_and_size_of_stack;
         position_and_size_of_broken_out_pane.stacked = None;
         position_and_size_of_broken_out_pane.rows = rows_for_broken_out_pane;
         new_position_and_size_of_stack.y = position_and_size_of_broken_out_pane.y
@@ -977,11 +977,11 @@ impl<'a> StackedPanes<'a> {
         position_and_size_of_stack: PaneGeom,
         all_stacked_pane_positions: &mut Vec<(PaneId, PaneGeom)>,
     ) -> Option<(PaneGeom, PaneGeom, PaneId)> {
-        let mut new_position_and_size_of_stack = position_and_size_of_stack.clone();
+        let mut new_position_and_size_of_stack = position_and_size_of_stack;
         let rows_for_broken_out_pane = new_position_and_size_of_stack
             .rows
             .split_out(all_stacked_pane_positions.len() as f64);
-        let mut position_and_size_of_broken_out_pane = position_and_size_of_stack.clone();
+        let mut position_and_size_of_broken_out_pane = position_and_size_of_stack;
         position_and_size_of_broken_out_pane.stacked = None;
         position_and_size_of_broken_out_pane.y =
             new_position_and_size_of_stack.y + new_position_and_size_of_stack.rows.as_usize();
