@@ -1859,7 +1859,7 @@ fn pipe_to_specific_plugins(
                 should_float,
                 pane_id_to_replace.is_some(),
                 pane_title.clone(),
-                pane_id_to_replace.clone(),
+                *pane_id_to_replace,
                 cli_client_id,
                 floating_pane_coordinates,
                 should_focus.unwrap_or(false),

@@ -299,7 +299,7 @@ pub(crate) fn pty_thread_main(mut pty: Pty, layout: Box<Layout>, session_id: Str
                     },
                     Some(TerminalAction::OpenFile(payload)) => Some(Run::EditFile(
                         payload.path.clone(),
-                        payload.line_number.clone(),
+                        payload.line_number,
                         payload.cwd.clone(),
                     )),
                     _ => None,
@@ -431,7 +431,7 @@ pub(crate) fn pty_thread_main(mut pty: Pty, layout: Box<Layout>, session_id: Str
                     },
                     Some(TerminalAction::OpenFile(payload)) => Some(Run::EditFile(
                         payload.path.clone(),
-                        payload.line_number.clone(),
+                        payload.line_number,
                         payload.cwd.clone(),
                     )),
                     _ => None,
@@ -1047,7 +1047,7 @@ impl Pty {
                                     *edit_cwd = cwd.join(&edit_cwd);
                                 },
                                 None => {
-                                    let _ = payload.cwd.insert(cwd.clone());
+                                    let _ = payload.cwd.insert(cwd);
                                 },
                             };
                         },
@@ -1222,8 +1222,8 @@ impl Pty {
             return Ok((terminal_id, starts_held));
         }
 
-        let originating_command_plugin = Arc::new(originating_command_plugin.clone());
-        let originating_edit_plugin = Arc::new(originating_edit_plugin.clone());
+        let originating_command_plugin = Arc::new(originating_command_plugin);
+        let originating_edit_plugin = Arc::new(originating_edit_plugin);
         let quit_cb = Box::new({
             let senders = self.bus.senders.clone();
             move |pane_id, exit_status, command| {
@@ -1483,8 +1483,8 @@ impl Pty {
             .send_to_screen(ScreenInstruction::ApplyLayout(
                 layout,
                 floating_panes_layout,
-                new_tab_pane_ids.clone(),
-                new_tab_floating_pane_ids.clone(),
+                new_tab_pane_ids,
+                new_tab_floating_pane_ids,
                 plugin_ids,
                 tab_index,
                 should_change_focus_to_new_tab,
@@ -1837,7 +1837,7 @@ impl Pty {
                             Ok(Some((
                                 terminal_id,
                                 starts_held,
-                                Some(command.clone()),
+                                Some(command),
                                 Ok(Box::new(NullAsyncReader) as Box<dyn AsyncReader>), // placeholder, never used for held panes
                             )))
                         },
@@ -1863,20 +1863,13 @@ impl Pty {
                                 self.id_to_child_pid.insert(terminal_id, child_pid);
                                 self.capture_initial_cwd(terminal_id, child_pid);
                             }
-                            Ok(Some((
-                                terminal_id,
-                                starts_held,
-                                Some(command.clone()),
-                                Ok(reader),
-                            )))
+                            Ok(Some((terminal_id, starts_held, Some(command), Ok(reader))))
                         },
-                        Err(err) => {
-                            match err.downcast_ref::<ZellijError>() {
-                                Some(ZellijError::CommandNotFound { terminal_id, .. }) => Ok(Some(
-                                    (*terminal_id, starts_held, Some(command.clone()), Err(err)),
-                                )),
-                                _ => Err(err),
-                            }
+                        Err(err) => match err.downcast_ref::<ZellijError>() {
+                            Some(ZellijError::CommandNotFound { terminal_id, .. }) => {
+                                Ok(Some((*terminal_id, starts_held, Some(command), Err(err))))
+                            },
+                            _ => Err(err),
                         },
                     }
                 }
@@ -2668,7 +2661,7 @@ fn send_command_not_found_to_screen(
         .send_to_screen(ScreenInstruction::HoldPane(
             PaneId::Terminal(terminal_id),
             Some(2),
-            run_command.clone(),
+            run_command,
         ))
         .with_context(err_context)?;
     Ok(())

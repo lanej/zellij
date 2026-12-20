@@ -1,0 +1,46 @@
+name: Server Clippy
+
+on:
+  pull_request:
+    branches: [feat/client-mode-frames, lanej-runtime, lanej-runtime-next, main]
+  push:
+    branches: [feat/client-mode-frames, lanej-runtime, lanej-runtime-next, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-clippy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server-clippy:
+    if: github.repository == 'lanej/zellij'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: '1.95.0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust and Clippy
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: server-clippy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Lint server library and tests
+        run: >-
+          cargo clippy --locked --no-deps -p zellij-server --no-default-features
+          --lib --tests --message-format=short --
+          -D clippy::redundant_clone -D clippy::clone_on_copy
+      - name: Run server tests
+        run: cargo test --locked -p zellij-server --no-default-features --lib

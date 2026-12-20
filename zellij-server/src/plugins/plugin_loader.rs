@@ -198,7 +198,7 @@ impl<'a> PluginLoader<'a> {
         shared: bool,
     ) -> Result<Arc<Mutex<RunningPlugin>>> {
         let err_context = || format!("failed to load plugin from instance {instance:#?}");
-        let main_user_instance = instance.clone();
+        let main_user_instance = *instance;
         let start_function = instance
             .get_typed_func::<(), ()>(&mut store, "_start")
             .with_context(err_context)?;
@@ -313,7 +313,7 @@ impl<'a> PluginLoader<'a> {
             input_pipes_to_unblock: Arc::new(Mutex::new(HashSet::new())),
             input_pipes_to_block: Arc::new(Mutex::new(HashSet::new())),
             layout_dir: self.layout_dir.clone(),
-            default_mode: self.default_mode.clone(),
+            default_mode: self.default_mode,
             subscriptions: Arc::new(Mutex::new(HashSet::new())),
             keybinds: self.keybinds.clone(),
             intercepting_key_presses: false,
@@ -347,7 +347,7 @@ impl<'a> PluginLoader<'a> {
         self.plugin_cache
             .lock()
             .unwrap()
-            .insert(plugin_path.clone(), module);
+            .insert(plugin_path, module);
         Ok((store, instance))
     }
     pub fn clone_instance_for_other_clients(&mut self) -> Result<()> {
@@ -426,7 +426,7 @@ impl<'a> PluginLoader<'a> {
             input_pipes_to_unblock: Arc::new(Mutex::new(HashSet::new())),
             input_pipes_to_block: Arc::new(Mutex::new(HashSet::new())),
             layout_dir: self.layout_dir.clone(),
-            default_mode: self.default_mode.clone(),
+            default_mode: self.default_mode,
             subscriptions: Arc::new(Mutex::new(HashSet::new())),
             keybinds: self.keybinds.clone(),
             intercepting_key_presses: false,
@@ -504,12 +504,8 @@ impl<'a> PluginLoader<'a> {
         let ctx = builder.build();
 
         // Set up custom stdin/stdout/stderr
-        ctx.set_stdin(Box::new(ReadPipe::new(VecDequeInputStream(
-            stdin_pipe.clone(),
-        ))));
-        ctx.set_stdout(Box::new(WritePipe::new(WriteOutputStream(
-            stdout_pipe.clone(),
-        ))));
+        ctx.set_stdin(Box::new(ReadPipe::new(VecDequeInputStream(stdin_pipe))));
+        ctx.set_stdout(Box::new(WritePipe::new(WriteOutputStream(stdout_pipe))));
         ctx.set_stderr(Box::new(WritePipe::new(WriteOutputStream(Arc::new(
             Mutex::new(LoggingPipe::new(plugin_url, plugin_id)),
         )))));

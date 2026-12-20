@@ -564,7 +564,7 @@ impl SessionConfiguration {
                     path,
                     Theme {
                         sourced_from_external_file: true,
-                        palette: source.palette.clone(),
+                        palette: source.palette,
                         terminal_colors: source.terminal_colors,
                     },
                 ))
@@ -859,7 +859,7 @@ impl SessionConfiguration {
         self.runtime_config
             .get(client_id)
             .or_else(|| Some(&self.saved_config))
-            .and_then(|c| c.options.default_mode.clone())
+            .and_then(|c| c.options.default_mode)
             .unwrap_or_default()
     }
     pub fn get_client_configuration(&self, client_id: &ClientId) -> Config {
@@ -2047,7 +2047,7 @@ mod session_state_tests {
                 }
             }
         "#;
-        let new_saved_config = Config::from_kdl(file_binding, Some(config.clone())).unwrap();
+        let new_saved_config = Config::from_kdl(file_binding, Some(config)).unwrap();
         let (config_changes, dropped_changes) =
             session_configuration.change_saved_config(new_saved_config);
         assert!(config_changes.iter().any(|(client_id, _)| *client_id == 1));
@@ -3246,7 +3246,7 @@ theme \"first\"
         assert!(next_preset_list(&receiver).contains(&"first".to_owned()));
         let first_stop = watcher.stop.clone().unwrap();
         assert!(!watcher.needs_restart(&Some(first.path().to_path_buf())));
-        watcher.restart(Some(second.path().to_path_buf()), to_plugin.clone());
+        watcher.restart(Some(second.path().to_path_buf()), to_plugin);
         assert!(first_stop.load(Ordering::SeqCst));
         assert_eq!(watcher.watched_dir(), Some(&second.path().to_path_buf()));
         let presets = next_preset_list(&receiver);
@@ -3834,7 +3834,6 @@ pub fn start_server_impl(
             let session_data = session_data.clone();
             let session_state = session_state.clone();
             let to_server = to_server.clone();
-            let socket_path = socket_path.clone();
             let server_socket = server_socket.clone();
             move || {
                 let listener = match server_socket.bind() {
@@ -5730,7 +5729,6 @@ fn init_session(
             .with_priority(screen_priority_receiver, &to_screen_priority);
             let max_panes = cli_assets.max_panes;
 
-            let client_attributes_clone = client_attributes.clone();
             let debug = cli_assets.is_debug;
             let layout = layout.clone();
             let config = config.clone();
@@ -5743,7 +5741,7 @@ fn init_session(
                 screen_thread_main(
                     screen_bus,
                     max_panes,
-                    client_attributes_clone,
+                    client_attributes,
                     client_id,
                     config,
                     debug,
@@ -5779,14 +5777,12 @@ fn init_session(
             );
             let engine = get_engine();
 
-            let layout = layout.clone();
             let default_shell = default_shell.clone();
             let layout_dir = config_options
                 .layout_dir
                 .clone()
                 .or_else(|| default_layout_dir());
             let background_plugins = config.background_plugins.clone();
-            let session_env_vars = session_env_vars.clone();
             move || {
                 plugin_thread_main(
                     plugin_bus,
@@ -5850,7 +5846,6 @@ fn init_session(
                 enforce_https_for_localhost,
                 dangerously_allow_web_serving_without_a_certificate,
             );
-            let session_id = session_id.clone();
             move || {
                 background_jobs_main(
                     background_jobs_bus,
@@ -6740,7 +6735,7 @@ mod adopted_history_tests {
             toggled.apply(HistoryMove::Toggle, "s2"),
             Some("s1".to_owned())
         );
-        let mut walked = merged.clone();
+        let mut walked = merged;
         assert_eq!(walked.apply(HistoryMove::Back, "s2"), Some("s1".to_owned()));
         assert_eq!(
             walked.apply(HistoryMove::Back, "s1"),

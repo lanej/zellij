@@ -1242,8 +1242,7 @@ pub fn switch_to_mode_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", switch_to_mode_event));
 }
 
@@ -1319,8 +1318,7 @@ pub fn switch_to_mode_plugin_command_permission_denied() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", switch_to_mode_event));
 }
 
@@ -1396,8 +1394,7 @@ pub fn new_tabs_with_layout_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     let second_new_tab_event = received_screen_instructions
         .lock()
         .unwrap()
@@ -1409,8 +1406,7 @@ pub fn new_tabs_with_layout_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", first_new_tab_event));
     assert_snapshot!(format!("{:#?}", second_new_tab_event));
 }
@@ -1487,8 +1483,7 @@ pub fn new_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -1563,8 +1558,7 @@ pub fn go_to_next_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -1639,8 +1633,7 @@ pub fn go_to_previous_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -1715,8 +1708,7 @@ pub fn resize_focused_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -1791,8 +1783,7 @@ pub fn resize_focused_pane_with_direction_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -1867,8 +1858,7 @@ pub fn focus_next_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -1943,8 +1933,7 @@ pub fn focus_previous_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2023,8 +2012,7 @@ pub fn focus_last_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2099,8 +2087,7 @@ pub fn move_focus_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2175,8 +2162,7 @@ pub fn move_focus_or_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2251,8 +2237,7 @@ pub fn edit_scrollback_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2327,8 +2312,7 @@ pub fn write_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2403,8 +2387,7 @@ pub fn write_chars_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2479,8 +2462,7 @@ pub fn toggle_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2555,8 +2537,7 @@ pub fn move_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2631,8 +2612,7 @@ pub fn move_pane_with_direction_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2708,8 +2688,7 @@ pub fn clear_screen_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2785,8 +2764,7 @@ pub fn scroll_up_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2861,8 +2839,7 @@ pub fn scroll_down_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -2937,8 +2914,7 @@ pub fn scroll_to_top_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3013,8 +2989,7 @@ pub fn scroll_to_bottom_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3089,8 +3064,7 @@ pub fn page_scroll_up_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3165,8 +3139,7 @@ pub fn page_scroll_down_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3241,8 +3214,7 @@ pub fn toggle_focus_fullscreen_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3317,8 +3289,7 @@ pub fn toggle_pane_frames_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3393,8 +3364,7 @@ pub fn toggle_pane_embed_or_eject_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3475,8 +3445,7 @@ pub fn new_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_pane_event));
 }
 
@@ -3550,8 +3519,7 @@ pub fn toggle_floating_panes_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", toggle_floating_panes_event));
 }
 
@@ -3625,8 +3593,7 @@ pub fn toggle_floating_panes_with_tab_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", toggle_floating_panes_event));
 }
 
@@ -3701,8 +3668,7 @@ pub fn undo_rename_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3777,8 +3743,7 @@ pub fn close_focus_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3853,8 +3818,7 @@ pub fn toggle_active_tab_sync_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -3929,8 +3893,7 @@ pub fn close_focused_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4005,8 +3968,7 @@ pub fn undo_rename_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4081,8 +4043,7 @@ pub fn previous_swap_layout_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4157,8 +4118,7 @@ pub fn next_swap_layout_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4233,8 +4193,7 @@ pub fn go_to_tab_name_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4309,8 +4268,7 @@ pub fn focus_or_create_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4385,8 +4343,7 @@ pub fn go_to_tab() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4461,8 +4418,7 @@ pub fn start_or_reload_plugin() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4544,8 +4500,7 @@ pub fn quit_zellij_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4627,8 +4582,7 @@ pub fn detach_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -4710,8 +4664,7 @@ pub fn open_file_floating_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     // we do the replace below to avoid the randomness of the temporary folder in the snapshot
     // while still testing it
     assert_snapshot!(
@@ -4797,8 +4750,7 @@ pub fn open_file_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     // we do the replace below to avoid the randomness of the temporary folder in the snapshot
     // while still testing it
     assert_snapshot!(
@@ -4885,8 +4837,7 @@ pub fn open_file_with_line_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     // we do the replace below to avoid the randomness of the temporary folder in the snapshot
     // while still testing it
     assert_snapshot!(
@@ -4972,8 +4923,7 @@ pub fn open_file_with_line_floating_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     // we do the replace below to avoid the randomness of the temporary folder in the snapshot
     // while still testing it
     assert_snapshot!(
@@ -5059,8 +5009,7 @@ pub fn open_terminal_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5142,8 +5091,7 @@ pub fn open_terminal_floating_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5225,8 +5173,7 @@ pub fn open_command_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5308,8 +5255,7 @@ pub fn open_command_pane_floating_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5384,8 +5330,7 @@ pub fn switch_to_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5460,8 +5405,7 @@ pub fn hide_self_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5535,8 +5479,7 @@ pub fn show_self_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5611,8 +5554,7 @@ pub fn close_terminal_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5687,8 +5629,7 @@ pub fn close_plugin_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5763,8 +5704,7 @@ pub fn focus_terminal_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5839,8 +5779,7 @@ pub fn focus_plugin_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5915,8 +5854,7 @@ pub fn rename_terminal_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -5991,8 +5929,7 @@ pub fn rename_plugin_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -6067,8 +6004,7 @@ pub fn rename_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -6155,8 +6091,7 @@ pub fn send_configuration_to_plugins() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", go_to_tab_event));
 }
 
@@ -6225,8 +6160,7 @@ pub fn request_plugin_permissions() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -6292,7 +6226,7 @@ pub fn granted_permission_request_result() {
         false,
         false, // close_replaced_pane
         plugin_title,
-        run_plugin.clone(),
+        run_plugin,
         Some(tab_index),
         None,
         client_id,
@@ -6314,9 +6248,8 @@ pub fn granted_permission_request_result() {
     teardown();
 
     let permission_cache = PermissionCache::from_path_or_default(Some(cache_path));
-    let mut permissions = permission_cache
-        .get_permissions(PathBuf::from(&*PLUGIN_FIXTURE).display().to_string())
-        .clone();
+    let mut permissions =
+        permission_cache.get_permissions(PathBuf::from(&*PLUGIN_FIXTURE).display().to_string());
     let permissions = permissions.as_mut().map(|p| {
         let mut permissions = p.clone();
         permissions.sort_unstable();
@@ -6388,7 +6321,7 @@ pub fn denied_permission_request_result() {
         false,
         false, // close_replaced_pane
         plugin_title,
-        run_plugin.clone(),
+        run_plugin,
         Some(tab_index),
         None,
         client_id,
@@ -6494,8 +6427,7 @@ pub fn run_command_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert!(format!("{:#?}", new_background_job).contains("user_value_1"));
 }
 
@@ -6577,8 +6509,7 @@ pub fn run_command_with_env_vars_and_cwd_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -6660,8 +6591,7 @@ pub fn web_request_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", new_tab_event));
 }
 
@@ -6752,8 +6682,7 @@ pub fn unblock_input_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", plugin_bytes_events));
 }
 
@@ -6845,8 +6774,7 @@ pub fn block_input_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", plugin_bytes_events));
 }
 
@@ -6945,8 +6873,7 @@ pub fn pipe_output_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", plugin_bytes_events));
 }
 
@@ -7128,8 +7055,7 @@ pub fn switch_session_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     // we do the replace below to avoid the randomness of the temporary folder in the snapshot
     // while still testing it
     assert_snapshot!(format!("{:#?}", switch_session_event)
@@ -7217,8 +7143,7 @@ pub fn switch_session_with_layout_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     // we do the replace below to avoid the randomness of the temporary folder in the snapshot
     // while still testing it
     assert_snapshot!(format!("{:#?}", switch_session_event)
@@ -7306,8 +7231,7 @@ pub fn switch_session_with_layout_and_cwd_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", switch_session_event));
 }
 
@@ -7392,8 +7316,7 @@ pub fn disconnect_other_clients_plugins_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", switch_session_event));
 }
 
@@ -7478,8 +7401,7 @@ pub fn reconfigure_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", reconfigure_event));
 }
 
@@ -7644,8 +7566,7 @@ pub fn hide_pane_with_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", suppress_pane_event));
 }
 
@@ -7720,8 +7641,7 @@ pub fn show_pane_with_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", focus_pane_event));
 }
 
@@ -7803,8 +7723,7 @@ pub fn open_command_pane_background_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     // we do the replace below to avoid the randomness of the temporary folder in the snapshot
     // while still testing it
     assert_snapshot!(
@@ -7883,8 +7802,7 @@ pub fn rerun_command_pane_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", rerun_command_pane_event));
 }
 
@@ -7959,8 +7877,7 @@ pub fn resize_pane_with_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", rerun_command_pane_event));
 }
 
@@ -8035,8 +7952,7 @@ pub fn edit_scrollback_for_pane_with_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", rerun_command_pane_event));
 }
 
@@ -8111,8 +8027,7 @@ pub fn write_to_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", rerun_command_pane_event));
 }
 
@@ -8187,8 +8102,7 @@ pub fn write_chars_to_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", rerun_command_pane_event));
 }
 
@@ -8263,8 +8177,7 @@ pub fn move_pane_with_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8339,8 +8252,7 @@ pub fn move_pane_with_pane_id_in_direction_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8415,8 +8327,7 @@ pub fn clear_screen_for_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8491,8 +8402,7 @@ pub fn scroll_up_in_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8567,8 +8477,7 @@ pub fn scroll_down_in_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8643,8 +8552,7 @@ pub fn scroll_to_top_in_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8719,8 +8627,7 @@ pub fn scroll_to_bottom_in_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8795,8 +8702,7 @@ pub fn page_scroll_up_in_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8871,8 +8777,7 @@ pub fn page_scroll_down_in_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -8947,8 +8852,7 @@ pub fn toggle_pane_id_fullscreen_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -9023,8 +8927,7 @@ pub fn toggle_pane_embed_or_eject_for_pane_id_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -9099,8 +9002,7 @@ pub fn close_tab_with_index_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -9175,8 +9077,7 @@ pub fn break_panes_to_new_tab_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -9251,8 +9152,7 @@ pub fn break_panes_to_tab_with_index_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", screen_instruction));
 }
 
@@ -9489,8 +9389,7 @@ pub fn rebind_keys_plugin_command() {
             } else {
                 None
             }
-        })
-        .clone();
+        });
     assert_snapshot!(format!("{:#?}", rebind_event));
 }
 
@@ -10328,7 +10227,7 @@ pub fn generate_random_name_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -10418,7 +10317,7 @@ pub fn dump_layout_success_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -10508,7 +10407,7 @@ pub fn dump_layout_not_found_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -10598,7 +10497,7 @@ pub fn get_layout_dir_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -10688,7 +10587,7 @@ pub fn get_focused_pane_info_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread_struct_variant!(
@@ -10773,7 +10672,7 @@ pub fn dump_session_layout_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -10857,7 +10756,7 @@ pub fn dump_session_layout_for_tab_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -10941,7 +10840,7 @@ pub fn parse_layout_success_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11031,7 +10930,7 @@ pub fn parse_layout_error_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11121,7 +11020,7 @@ pub fn save_layout_success_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11211,7 +11110,7 @@ pub fn save_layout_already_exists_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11315,7 +11214,7 @@ pub fn save_layout_with_overwrite_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11405,7 +11304,7 @@ pub fn save_layout_invalid_kdl_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11495,7 +11394,7 @@ pub fn rename_layout_success_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11599,7 +11498,7 @@ pub fn rename_layout_not_found_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_until!(
@@ -11695,7 +11594,7 @@ pub fn delete_layout_success_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11812,7 +11711,7 @@ pub fn delete_layout_not_found_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -11902,7 +11801,7 @@ pub fn save_layout_path_traversal_blocked_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -12096,7 +11995,7 @@ pub fn override_layout_plugin_command() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -12181,7 +12080,7 @@ pub fn generate_random_name_permission_denied() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let client_id = 1;
@@ -12278,7 +12177,7 @@ pub fn save_layout_permission_denied() {
     let plugin_host_folder = PathBuf::from(temp_folder.path());
     let cache_path = plugin_host_folder.join("permissions_test.kdl");
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), None);
+        create_plugin_thread(Some(plugin_host_folder), None);
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let client_id = 1;
@@ -12368,6 +12267,13 @@ pub fn save_layout_permission_denied() {
     assert_snapshot!(format!("{:#?}", plugin_bytes_with_save));
 }
 
+fn first_plugin_render(instruction: &ScreenInstruction) -> Option<String> {
+    let ScreenInstruction::PluginBytes(assets) = instruction else {
+        return None;
+    };
+    Some(String::from_utf8_lossy(&assets.first()?.bytes).into_owned())
+}
+
 #[test]
 #[ignore]
 pub fn plugin_receives_config_change_event() {
@@ -12414,7 +12320,7 @@ pub fn plugin_receives_config_change_event() {
         false,
         false, // close_replaced_pane
         plugin_title,
-        run_plugin.clone(),
+        run_plugin,
         Some(tab_index),
         None,
         client_id,
@@ -12453,17 +12359,7 @@ pub fn plugin_receives_config_change_event() {
         .lock()
         .unwrap()
         .iter()
-        .filter_map(|i| {
-            if let ScreenInstruction::PluginBytes(plugin_render_assets) = i {
-                for plugin_render_asset in plugin_render_assets {
-                    let plugin_bytes = plugin_render_asset.bytes.clone();
-                    let plugin_output =
-                        String::from_utf8_lossy(plugin_bytes.as_slice()).to_string();
-                    return Some(plugin_output);
-                }
-            }
-            None
-        })
+        .filter_map(first_plugin_render)
         .collect::<Vec<_>>();
 
     assert!(
@@ -12536,7 +12432,7 @@ pub fn plugin_does_not_receive_event_when_config_unchanged() {
         false,
         false, // close_replaced_pane
         plugin_title,
-        run_plugin.clone(),
+        run_plugin,
         Some(tab_index),
         None,
         client_id,
@@ -12580,17 +12476,7 @@ pub fn plugin_does_not_receive_event_when_config_unchanged() {
         .lock()
         .unwrap()
         .iter()
-        .filter_map(|i| {
-            if let ScreenInstruction::PluginBytes(plugin_render_assets) = i {
-                for plugin_render_asset in plugin_render_assets {
-                    let plugin_bytes = plugin_render_asset.bytes.clone();
-                    let plugin_output =
-                        String::from_utf8_lossy(plugin_bytes.as_slice()).to_string();
-                    return Some(plugin_output);
-                }
-            }
-            None
-        })
+        .filter_map(first_plugin_render)
         .collect::<Vec<_>>();
 
     assert!(
@@ -12617,7 +12503,7 @@ pub fn get_session_environment_variables_plugin_command() {
     test_env_vars.insert("PATH".to_string(), "/usr/bin:/bin".to_string());
 
     let (plugin_thread_sender, screen_receiver, teardown) =
-        create_plugin_thread(Some(plugin_host_folder.clone()), Some(test_env_vars));
+        create_plugin_thread(Some(plugin_host_folder), Some(test_env_vars));
 
     let received_screen_instructions = Arc::new(Mutex::new(vec![]));
     let screen_thread = grant_permissions_and_log_actions_in_thread!(
@@ -13015,7 +12901,6 @@ pub fn mode_update_payload_is_lightweight_for_opted_in_plugins() {
         .name("fake_screen_thread".to_string())
         .spawn({
             let log = received_screen_instructions.clone();
-            let cache_path = cache_path.clone();
             let plugin_thread_sender = plugin_thread_sender.clone();
             move || loop {
                 let (event, _err_ctx) = screen_receiver
@@ -13185,7 +13070,6 @@ pub fn reconfiguration_resends_keybinds_to_opted_in_plugins() {
         .name("fake_screen_thread".to_string())
         .spawn({
             let log = received_screen_instructions.clone();
-            let cache_path = cache_path.clone();
             let plugin_thread_sender = plugin_thread_sender.clone();
             move || loop {
                 let (event, _err_ctx) = screen_receiver
@@ -13480,7 +13364,6 @@ fn run_nested_keybinds_scenario(
             let rendered = rendered.clone();
             let keybinds_requests = keybinds_requests.clone();
             let request_to_result = request_to_result.clone();
-            let cache_path = cache_path.clone();
             let plugin_thread_sender = plugin_thread_sender.clone();
             move || {
                 let mut unanswered_channels = vec![];
@@ -13908,7 +13791,7 @@ fn plugin_env_without_read_pane_contents() -> super::plugin_map::PluginEnv {
         path_to_default_shell: dir.clone(),
         default_shell: None,
         layout_dir: None,
-        plugin_cwd: dir.clone(),
+        plugin_cwd: dir,
         session_env_vars: BTreeMap::new(),
         input_pipes_to_unblock: Arc::new(Mutex::new(std::collections::HashSet::new())),
         input_pipes_to_block: Arc::new(Mutex::new(std::collections::HashSet::new())),
@@ -14147,7 +14030,7 @@ const EVERY_PERMISSION: [PermissionType; 6] = [
 #[test]
 pub fn session_pane_commands_need_their_permission() {
     for (command, required) in session_pane_commands() {
-        let granted = plugin_env_with_permissions(&[required.clone()]);
+        let granted = plugin_env_with_permissions(&[required]);
         assert_eq!(
             super::zellij_exports::check_command_permission(&granted, &command).0,
             PermissionStatus::Granted,
@@ -14163,7 +14046,7 @@ pub fn session_pane_commands_need_their_permission() {
         let denied = plugin_env_with_permissions(&everything_else);
         assert_eq!(
             super::zellij_exports::check_command_permission(&denied, &command),
-            (PermissionStatus::Denied, Some(required.clone())),
+            (PermissionStatus::Denied, Some(required)),
             "{:?} without {:?}",
             command,
             required

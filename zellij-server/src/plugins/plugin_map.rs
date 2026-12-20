@@ -225,7 +225,6 @@ impl PluginMap {
                     None
                 }
             })
-            .clone()
     }
     pub fn all_plugin_ids_for_plugin_location(
         &self,

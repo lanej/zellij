@@ -5897,7 +5897,7 @@ impl Screen {
                 self.navigation_guard.record_ancestry(
                     client_id,
                     ancestry.clone(),
-                    identity_ancestry.clone(),
+                    identity_ancestry,
                 );
                 log::info!(
                     "nested session handshake complete: this session is nested inside ancestry {:?}",
@@ -5961,7 +5961,7 @@ impl Screen {
                 self.navigation_guard.record_ancestry(
                     client_id,
                     ancestry.clone(),
-                    identity_ancestry.clone(),
+                    identity_ancestry,
                 );
                 if self.nested_via_client_id != Some(client_id) {
                     self.broadcast_ancestry_update_to_guests();
@@ -8049,7 +8049,7 @@ impl Screen {
                         self.peer_sessions_cache.values().cloned().collect(),
                         self.resurrectable_sessions_cache
                             .iter()
-                            .map(|(n, c)| (n.clone(), c.clone()))
+                            .map(|(n, c)| (n.clone(), *c))
                             .collect(),
                     ),
                 )]))
@@ -8106,7 +8106,7 @@ impl Screen {
         };
         let to_update = match s {
             "\0" | "\u{007F}" | "\u{0008}" => s.to_owned(),
-            _ => clean_string_from_control_and_linebreak(s).to_string(),
+            _ => clean_string_from_control_and_linebreak(s),
         };
         for tab in self.tabs.values_mut() {
             if let Some(pane) = tab.get_pane_with_id_mut(pane_id) {
@@ -9153,7 +9153,7 @@ impl Screen {
                 without_relayout,
                 Some(client_id),
             )?;
-            tiled_panes_layout.ignore_run_instruction(active_pane_run_instruction.clone());
+            tiled_panes_layout.ignore_run_instruction(active_pane_run_instruction);
             let should_change_focus_to_new_tab = true;
             let is_web_client = self
                 .connected_clients
@@ -9229,7 +9229,7 @@ impl Screen {
         }
         let tab = self.tabs.get_mut(&tab_index).with_context(err_context)?;
         if let Some(new_tab_name) = new_tab_name {
-            tab.name = new_tab_name.clone();
+            tab.name = new_tab_name;
         }
         let tab_size = tab.size;
         for (_source_tab_id, _pane_location, mut pane) in extracted_panes {
@@ -9851,9 +9851,9 @@ impl Screen {
         self.default_mode_info.update_default_mode(new_default_mode);
         self.default_shell = default_shell.clone().unwrap_or_else(|| get_default_shell());
         self.configured_default_shell = default_shell.clone();
-        self.default_editor = default_editor.clone().or_else(|| get_default_editor());
+        self.default_editor = default_editor.or_else(get_default_editor);
         self.auto_layout = auto_layout;
-        self.copy_options.command = copy_command.clone();
+        self.copy_options.command = copy_command;
         self.copy_options.copy_on_select = copy_on_select;
         self.pane_frame_style = pane_frame_style;
         self.advanced_mouse_actions = advanced_mouse_actions;
@@ -11342,7 +11342,7 @@ pub(crate) fn screen_thread_main(
     screen.set_host_notification_protocol(host_notification_protocol);
     screen
         .attention
-        .set_config(config.attention.clone(), crate::attention::now_ms());
+        .set_config(config.attention, crate::attention::now_ms());
     if screen.default_layout.session_attention_muted {
         screen
             .attention
@@ -16212,7 +16212,7 @@ pub(crate) fn screen_thread_main(
                 plugin_id,
                 highlights,
             } => {
-                let style = screen.style.clone();
+                let style = screen.style;
                 let all_tabs = screen.get_tabs_mut();
                 for tab in all_tabs.values_mut() {
                     if tab.has_pane_with_pid(&pane_id) {

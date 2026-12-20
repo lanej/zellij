@@ -433,7 +433,7 @@ fn run_context_menu_item(env: &PluginEnv, index: usize) {
     };
     let senders = env.senders.clone();
     let default_shell = env.default_shell.clone();
-    let default_mode = env.default_mode.clone();
+    let default_mode = env.default_mode;
     thread::spawn(move || {
         for action in actions {
             if let Err(e) = route_action(
@@ -2233,8 +2233,8 @@ fn run_action(env: &PluginEnv, mut action: Action, context: BTreeMap<String, Str
     let plugin_id = env.plugin_id;
     let senders = env.senders.clone();
     let default_shell = env.default_shell.clone();
-    let default_mode = env.default_mode.clone();
-    let plugin_name = env.name().to_string();
+    let default_mode = env.default_mode;
+    let plugin_name = env.name();
 
     // Spawn a new thread to execute the action
     thread::spawn(move || {
@@ -5890,7 +5890,7 @@ fn try_edit_layout(
         border_style: None,
         path: file_path,
         line_number: None,
-        cwd: Some(layout_dir.clone()),
+        cwd: Some(layout_dir),
     };
 
     // Create an Action::EditFile
@@ -5924,7 +5924,7 @@ fn try_edit_layout(
         env.senders.clone(),
         env.default_shell.clone(),
         None,
-        env.default_mode.clone(),
+        env.default_mode,
         None,
         false,
     )

@@ -444,7 +444,7 @@ fn wrap_words_respects_width_and_indent() {
     let words = guest_modal_text_words("one two three four five", styles.fill.clone());
     let indent = 4;
     let width = 14;
-    let lines = guest_modal_wrap_words(&words, indent, styles.fill.clone(), width);
+    let lines = guest_modal_wrap_words(&words, indent, styles.fill, width);
     assert!(lines.len() > 1, "text wider than the width must wrap");
     for line in &lines {
         let indent_segment = &line[0];

@@ -10,6 +10,31 @@ fn rgba_image(width: u32, height: u32) -> DecodedImage {
 }
 
 #[test]
+fn base64_borrows_the_cached_string_on_both_miss_and_hit() {
+    let mut store = KittyImageStore::default();
+    let id = store.store_image(rgba_image(2, 2)).unwrap();
+    let key = ScaledImageKey {
+        source: PixelRect::new(0, 0, 2, 2),
+        size: (1, 1),
+    };
+    assert!(store.base64_for(id, Some(key), false).is_none());
+    store.add_scaled_variant(id, key, vec![1, 2, 3, 4]);
+    for variant in [None, Some(key)] {
+        for compressed in [false, true] {
+            let first: &str = store.base64_for(id, variant, compressed).unwrap();
+            let original = first.as_ptr();
+            let cached = &store.images[&id].base64_cache[&(variant, compressed)];
+            assert_eq!(original, cached.as_ptr());
+            let hit = store.base64_for(id, variant, compressed).unwrap();
+            assert_eq!(hit.as_ptr(), original);
+        }
+    }
+    assert_eq!(store.base64_for(id, Some(key), false), Some("AQIDBA=="));
+    store.add_scaled_variant(id, key, vec![5, 6, 7, 8]);
+    assert_eq!(store.base64_for(id, Some(key), false), Some("BQYHCA=="));
+}
+
+#[test]
 fn anonymous_images_receive_distinct_monotonically_increasing_internal_ids() {
     let mut store = KittyImageStore::default();
     let id_a = store.store_image(rgba_image(2, 2)).unwrap();

@@ -334,7 +334,7 @@ fn constrain_spans(space: usize, spans: &[Span]) -> Result<HashSet<kasuari::Cons
     let full_size = spans
         .iter()
         .fold(Expression::from_constant(0.0), |acc, s| acc + s.size_var);
-    constraints.insert(full_size.clone() | EQ(Strength::REQUIRED) | space as f64);
+    constraints.insert(full_size | EQ(Strength::REQUIRED) | space as f64);
 
     // Try to maintain ratios and lock non-flexible sizes
     for span in spans {

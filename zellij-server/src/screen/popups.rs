@@ -1296,7 +1296,7 @@ impl Screen {
         let mut converted_for = None;
         for tab in self.tabs.values_mut() {
             if tab.has_popup_plugin(plugin_id) {
-                match tab.popup_to_floating_pane(plugin_id, coordinates.clone()) {
+                match tab.popup_to_floating_pane(plugin_id, coordinates) {
                     Ok(client_id) => converted_for = client_id,
                     Err(e) => log::error!("Failed to move popup to a floating pane: {}", e),
                 }

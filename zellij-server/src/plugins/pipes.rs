@@ -316,7 +316,7 @@ fn apply_pipe_message_to_plugin_inner(
     plugin_render_assets: &mut Vec<PluginRenderAsset>,
     senders: &ThreadSenders,
 ) -> Result<()> {
-    let instance = running_plugin.instance.clone();
+    let instance = running_plugin.instance;
 
     let err_context = || format!("Failed to apply event to plugin {plugin_id}");
     let protobuf_pipe_message: ProtobufPipeMessage = pipe_message

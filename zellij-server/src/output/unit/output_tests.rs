@@ -2303,7 +2303,7 @@ fn kitty_emitted_bytes_roundtrip_through_our_parser() {
     chunk.cell_offset_x = 3;
     chunk.cell_offset_y = 4;
     chunk.z_index = -1;
-    let output = run_kitty_frame(&parts, vec![chunk.clone()], None);
+    let output = run_kitty_frame(&parts, vec![chunk], None);
     let commands = extract_kitty_commands(&output);
     assert!(
         !commands.is_empty(),

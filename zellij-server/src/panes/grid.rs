@@ -4662,38 +4662,7 @@ impl Grid {
         let (result, was_query) = match parsed {
             Ok(command) => {
                 let was_query = command.action == KittyAction::Query;
-                // U=1 marks a virtual placement: the image has no
-                // position of its own -- the placeholder cells the app
-                // prints are the placement, and the render pass paints
-                // matching image fragments wherever those cells are.
-                // Both protocol forms are supported: transmit-and-place
-                // in one command (a=T/a=t with U=1 and a payload), and
-                // placing an already-transmitted image (a=p with U=1).
-                if command.unicode_placeholder {
-                    let result = match command.action {
-                        KittyAction::Transmit | KittyAction::TransmitAndDisplay => {
-                            Some(self.kitty_grid.register_virtual_transmit(&command))
-                        },
-                        KittyAction::Display => {
-                            Some(self.kitty_grid.register_virtual_display(&command))
-                        },
-                        // Query/Delete/Animate and friends don't register or
-                        // move a placement, so U=1 has nothing to change
-                        // about how they run: fall through to the normal
-                        // command path rather than adding a case for each.
-                        _ => None,
-                    };
-                    if let Some(result) = result {
-                        if result.is_ok() {
-                            self.mark_for_rerender();
-                        }
-                        (result, was_query)
-                    } else {
-                        (self.execute_kitty_command(command), was_query)
-                    }
-                } else {
-                    (self.execute_kitty_command(command), was_query)
-                }
+                (self.execute_kitty_command(command), was_query)
             },
             Err(e) => (Err(e), false),
         };
@@ -4711,6 +4680,19 @@ impl Grid {
         mut command: KittyCommand,
     ) -> Result<KittyReplyData, KittyError> {
         match command.action {
+            // U=1 places the image at Unicode placeholder cells, not at the cursor.
+            KittyAction::Transmit | KittyAction::TransmitAndDisplay
+                if command.unicode_placeholder =>
+            {
+                let reply = self.kitty_grid.register_virtual_transmit(command)?;
+                self.mark_for_rerender();
+                Ok(reply)
+            },
+            KittyAction::Display if command.unicode_placeholder => {
+                let reply = self.kitty_grid.register_virtual_display(&command)?;
+                self.mark_for_rerender();
+                Ok(reply)
+            },
             KittyAction::Query => {
                 if self.kitty_host_support.host_supports_graphics() {
                     Ok(KittyReplyData::from_command(&command))
@@ -5288,7 +5270,7 @@ impl Grid {
             .unwrap_or(false)
     }
     pub fn update_theme(&mut self, theme: Styling) {
-        self.style.colors = theme.clone();
+        self.style.colors = theme;
     }
     pub fn set_grapheme_mode_by_default(&mut self, grapheme_mode_by_default: bool) {
         self.grapheme_mode_by_default = grapheme_mode_by_default;
@@ -5760,7 +5742,7 @@ impl Handler for Grid {
             self.create_sixel_image();
         } else if let Some(mut ui_component_bytes) = self.ui_component_bytes.take() {
             let component_bytes = ui_component_bytes.drain(..);
-            let style = self.style.clone();
+            let style = self.style;
             let arrow_fonts = self.arrow_fonts;
             UiComponentParser::new(self, style, arrow_fonts)
                 .parse(component_bytes.collect())

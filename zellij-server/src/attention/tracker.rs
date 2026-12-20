@@ -1159,7 +1159,7 @@ impl AttentionTracker {
                 ignore_output: track.ignore_output,
                 watched: track.watch_armed_ms.is_some(),
                 from_watch: c.from_watch,
-                remembered: remembered.clone(),
+                remembered,
             },
             None if !self.config.enabled() => PaneAttention {
                 changed_ms: previous.changed_ms,

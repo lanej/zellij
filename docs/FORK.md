@@ -9,3 +9,20 @@ This candidate is a new wire revision relative to the pre-rebase fork. Upstream 
 Before installing this generation, regenerate dotfiles client bindings from the selected runtime commit, rebuild affected fork-specific plugins, and validate the combined client/server/plugin set. Do not send pre-rebase fork copy-mode commands to the candidate: their old numbers mean different actions. Restart existing Zellij servers and clients together. Legacy plugin mode-update projection remains available; it does not establish compatibility for fork-specific command IDs.
 
 Publication of this candidate does not promote it to stable. Keep the previous installation pin and immutable checkpoint until Linux/macOS CI and affected real-terminal workflows pass for the exact new revision.
+
+## Server Clippy
+
+Run the same check as the runtime workflow from the workspace root.
+
+```sh
+cargo clippy --locked --no-deps -p zellij-server --no-default-features --lib --tests -- \
+    -D clippy::redundant_clone -D clippy::clone_on_copy
+```
+
+Both lints fail CI. For a confirmed false positive, use a local
+`#[expect(clippy::..., reason = "...")]` on the affected expression or
+statement and explain why the clone is necessary.
+
+The Kitty tests also check that uploads transfer the original RGBA buffer
+and that the encoder borrows cached strings. Clippy alone cannot verify
+these ownership changes.

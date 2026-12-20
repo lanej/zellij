@@ -421,7 +421,7 @@ mod virtual_placements {
     fn register_virtual_transmit_stores_image_and_placement() {
         let mut grid = test_grid();
         let reply = grid
-            .register_virtual_transmit(&virtual_transmit_command(7, 20, 5))
+            .register_virtual_transmit(virtual_transmit_command(7, 20, 5))
             .unwrap();
         assert_eq!(reply.image_id, Some(7));
         assert!(grid.has_virtual_placements());
@@ -444,7 +444,7 @@ mod virtual_placements {
     #[test]
     fn plain_retransmit_under_same_id_replaces_virtual_placement() {
         let mut grid = test_grid();
-        grid.register_virtual_transmit(&virtual_transmit_command(7, 20, 5))
+        grid.register_virtual_transmit(virtual_transmit_command(7, 20, 5))
             .unwrap();
         let mut plain = virtual_transmit_command(7, 0, 0);
         plain.unicode_placeholder = false;
@@ -498,7 +498,7 @@ mod virtual_placements {
         let mut grid = test_grid();
         let mut first = virtual_transmit_command(7, 20, 5);
         first.placement_id = Some(1);
-        grid.register_virtual_transmit(&first).unwrap();
+        grid.register_virtual_transmit(first).unwrap();
         let second = KittyCommand {
             action: KittyAction::Display,
             image_id: Some(7),
@@ -514,7 +514,7 @@ mod virtual_placements {
         // no placement selected -> the most recently registered one
         assert_eq!(grid.virtual_placement(7, 0).unwrap().columns, 10);
         let first_uid = grid.virtual_placement(7, 1).unwrap().placement_uid;
-        let mut replacement = second.clone();
+        let mut replacement = second;
         replacement.placement_id = Some(1);
         grid.register_virtual_display(&replacement).unwrap();
         assert_eq!(
@@ -527,9 +527,9 @@ mod virtual_placements {
     #[test]
     fn id_and_range_deletes_remove_virtual_placements() {
         let mut grid = test_grid();
-        grid.register_virtual_transmit(&virtual_transmit_command(7, 20, 5))
+        grid.register_virtual_transmit(virtual_transmit_command(7, 20, 5))
             .unwrap();
-        grid.register_virtual_transmit(&virtual_transmit_command(8, 20, 5))
+        grid.register_virtual_transmit(virtual_transmit_command(8, 20, 5))
             .unwrap();
         grid.delete(&delete_command('i', Some(7)), (0, 0), (10, 10), 0)
             .unwrap();
@@ -554,7 +554,7 @@ mod virtual_placements {
     #[test]
     fn clear_all_placements_frees_virtual_images() {
         let mut grid = test_grid();
-        grid.register_virtual_transmit(&virtual_transmit_command(7, 20, 5))
+        grid.register_virtual_transmit(virtual_transmit_command(7, 20, 5))
             .unwrap();
         grid.clear_all_placements();
         assert!(!grid.has_virtual_placements());
