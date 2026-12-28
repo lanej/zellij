@@ -422,6 +422,7 @@ pub enum ScreenInstruction {
     SwitchFocus(ClientId, Option<NotificationEnd>),
     FocusNextPane(ClientId, Option<NotificationEnd>),
     FocusPreviousPane(ClientId, Option<NotificationEnd>),
+    FocusFromPane(u32, Option<Direction>, Option<NotificationEnd>),
     FocusLastPane(ClientId, Option<NotificationEnd>),
     MoveFocusLeft(ClientId, Option<NotificationEnd>),
     MoveFocusLeftOrPreviousTab(ClientId, Option<NotificationEnd>),
@@ -1323,7 +1324,9 @@ impl From<&ScreenInstruction> for ScreenContext {
             ScreenInstruction::SwitchFocus(..) => ScreenContext::SwitchFocus,
             ScreenInstruction::FocusNextPane(..) => ScreenContext::FocusNextPane,
             ScreenInstruction::FocusPreviousPane(..) => ScreenContext::FocusPreviousPane,
-            ScreenInstruction::FocusLastPane(..) => ScreenContext::FocusLastPane,
+            ScreenInstruction::FocusFromPane(..) | ScreenInstruction::FocusLastPane(..) => {
+                ScreenContext::FocusLastPane
+            },
             ScreenInstruction::MoveFocusLeft(..) => ScreenContext::MoveFocusLeft,
             ScreenInstruction::MoveFocusLeftOrPreviousTab(..) => {
                 ScreenContext::MoveFocusLeftOrPreviousTab
@@ -11399,7 +11402,42 @@ pub(crate) fn screen_thread_main(
             screen.open_pending_session_card();
         }
 
+        // Resolve against live screen state and dispatch inline. Requeueing would
+        // let a tab switch or another client's input invalidate the source.
+        let event = match event {
+            ScreenInstruction::FocusFromPane(source, direction, mut completion) => {
+                if screen.connected_clients.borrow().len() != 1 || screen.active_tab_ids.len() != 1
+                {
+                    if let Some(reply) = completion.as_mut() {
+                        reply.set_error_message("Pane navigation needs one attached client".into());
+                    }
+                    continue;
+                }
+                let Some(client) = screen.get_first_client_id() else {
+                    continue;
+                };
+                let pane = PaneId::Terminal(source);
+                if !screen.connected_clients.borrow().contains_key(&client)
+                    || !screen.get_active_tab(client).is_ok_and(|tab| {
+                        !tab.is_fullscreen_active()
+                            && tab.get_active_pane_id(client) == Some(pane)
+                            && tab.has_non_suppressed_pane_with_pid(&pane)
+                    })
+                {
+                    continue;
+                }
+                match direction {
+                    Some(Direction::Left) => ScreenInstruction::MoveFocusLeft(client, completion),
+                    Some(Direction::Right) => ScreenInstruction::MoveFocusRight(client, completion),
+                    Some(Direction::Up) => ScreenInstruction::MoveFocusUp(client, completion),
+                    Some(Direction::Down) => ScreenInstruction::MoveFocusDown(client, completion),
+                    None => ScreenInstruction::FocusLastPane(client, completion),
+                }
+            },
+            other => other,
+        };
         match event {
+            ScreenInstruction::FocusFromPane(..) => unreachable!("resolved above"),
             ScreenInstruction::PtyBytes(pid, vte_bytes) => {
                 if let Some(vte_bytes) = screen.apply_pty_bytes(pid, vte_bytes)? {
                     if !screen.pane_will_never_be_created(&PaneId::Terminal(pid)) {

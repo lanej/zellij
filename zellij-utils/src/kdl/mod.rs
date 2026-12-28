@@ -747,6 +747,7 @@ impl Action {
             },
             Action::FocusNextPane => Some(KdlNode::new("FocusNextPane")),
             Action::FocusPreviousPane => Some(KdlNode::new("FocusPreviousPane")),
+            Action::FocusFromPane { .. } => None,
             Action::FocusLastPane => Some(KdlNode::new("FocusLastPane")),
             Action::SwitchFocus => Some(KdlNode::new("SwitchFocus")),
             Action::MoveFocus { direction } => {

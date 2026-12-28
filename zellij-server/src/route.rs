@@ -579,6 +579,18 @@ fn route_action_with_origin(
                 ))
                 .with_context(err_context)?;
         },
+        Action::FocusFromPane {
+            source_pane_id,
+            direction,
+        } => {
+            senders
+                .send_to_screen(ScreenInstruction::FocusFromPane(
+                    source_pane_id,
+                    direction,
+                    Some(NotificationEnd::new(completion_tx)),
+                ))
+                .with_context(err_context)?;
+        },
         Action::FocusLastPane => {
             senders
                 .send_to_screen(ScreenInstruction::FocusLastPane(

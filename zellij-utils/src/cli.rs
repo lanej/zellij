@@ -1276,6 +1276,11 @@ pub enum CliAction {
     },
     /// Change focus to the last focused frame
     FocusLastPane,
+    /// Move only if the source terminal owns focus. Omit direction for the last pane.
+    FocusFromPane {
+        source_pane_id: u32,
+        direction: Option<Direction>,
+    },
     /// Move the focused pane in the specified direction. [right|left|up|down]
     MoveFocus {
         direction: Direction,

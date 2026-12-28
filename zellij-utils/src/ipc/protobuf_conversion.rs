@@ -1511,6 +1511,7 @@ impl From<crate::input::actions::Action>
             EditFileAction,
             EditScrollbackAction,
             EditScrollbackByPaneIdAction,
+            FocusFromPaneAction,
             FocusGuestSessionAction,
             FocusHostSessionAction,
             FocusLastPaneAction,
@@ -1733,6 +1734,13 @@ impl From<crate::input::actions::Action>
             crate::input::actions::Action::FocusPreviousPane => {
                 ActionType::FocusPreviousPane(FocusPreviousPaneAction {})
             },
+            crate::input::actions::Action::FocusFromPane {
+                source_pane_id,
+                direction,
+            } => ActionType::FocusFromPane(FocusFromPaneAction {
+                source_pane_id: Some(source_pane_id),
+                direction: direction.map(direction_to_proto_i32),
+            }),
             crate::input::actions::Action::FocusLastPane => {
                 ActionType::FocusLastPane(FocusLastPaneAction {})
             },
@@ -2856,6 +2864,14 @@ impl TryFrom<crate::client_server_contract::client_server_contract::Action>
             ActionType::FocusNextPane(_) => Ok(crate::input::actions::Action::FocusNextPane),
             ActionType::FocusPreviousPane(_) => {
                 Ok(crate::input::actions::Action::FocusPreviousPane)
+            },
+            ActionType::FocusFromPane(request) => {
+                Ok(crate::input::actions::Action::FocusFromPane {
+                    source_pane_id: request
+                        .source_pane_id
+                        .ok_or_else(|| anyhow!("Missing source terminal ID"))?,
+                    direction: request.direction.map(proto_i32_to_direction).transpose()?,
+                })
             },
             ActionType::FocusLastPane(_) => Ok(crate::input::actions::Action::FocusLastPane),
             ActionType::SwitchFocus(_) => Ok(crate::input::actions::Action::SwitchFocus),
@@ -5850,5 +5866,34 @@ impl TryFrom<crate::client_server_contract::client_server_contract::RunPluginOrA
                 plugin_alias.try_into()?,
             )),
         }
+    }
+}
+
+#[cfg(test)]
+mod pane_focus_tests {
+    use crate::client_server_contract::client_server_contract as wire;
+    use crate::data::Direction;
+    use crate::input::actions::Action;
+    use prost::Message;
+
+    #[test]
+    fn focus_from_pane_preserves_zero_and_previous() {
+        for direction in [None, Some(Direction::Left), Some(Direction::Down)] {
+            let action = Action::FocusFromPane {
+                source_pane_id: 0,
+                direction,
+            };
+            let bytes = wire::Action::from(action.clone()).encode_to_vec();
+            let decoded = wire::Action::decode(bytes.as_slice()).unwrap();
+            assert_eq!(Action::try_from(decoded).unwrap(), action);
+        }
+    }
+
+    #[test]
+    fn missing_source_is_never_terminal_zero() {
+        let missing = wire::Action {
+            action_type: Some(wire::action::ActionType::FocusFromPane(Default::default())),
+        };
+        assert!(Action::try_from(missing).is_err());
     }
 }
