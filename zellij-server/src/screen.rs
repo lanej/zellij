@@ -8600,6 +8600,11 @@ impl Screen {
                 "A resurrectable session by this name exists, cannot use this name.".to_owned(),
             ));
         }
+        // Existing panes retain their endpoint for life. Only the index maps
+        // display names to it, so commit that change before publishing the name.
+        if let Err(error) = zellij_utils::sessions::rename_session(&self.session_id, &name) {
+            return Ok(Err(format!("Failed to update session index: {error}")));
+        }
         let err_context = || format!("Failed to rename session");
         let old_session_name = self.session_name.clone();
 
@@ -8617,8 +8622,6 @@ impl Screen {
             self.refresh_displayed_session_name(client_id)
                 .with_context(err_context)?;
         }
-
-        zellij_utils::sessions::rename_session(&self.session_id, &name);
 
         self.peer_sessions_cache.remove(&old_session_name);
         self.log_and_report_session_state()
