@@ -1766,6 +1766,7 @@ impl SessionState {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct AppliedEnv {
+    session: Option<(String, PathBuf)>,
     config: HashMap<String, String>,
     original_values: HashMap<String, Option<String>>,
 }
@@ -1790,6 +1791,7 @@ impl AppliedEnv {
             })
             .collect();
         AppliedEnv {
+            session: None,
             config: env.clone(),
             original_values,
         }
@@ -1811,6 +1813,14 @@ impl AppliedEnv {
             zellij_utils::nested_session::EXPECT_NESTED_ENV.into(),
             Some("1".into()),
         );
+        // Override inherited outer-session values and config on every reload.
+        if let Some((id, path)) = &self.session {
+            pane_env.insert(envs::SESSION_ID_ENV_KEY.into(), Some(id.clone()));
+            pane_env.insert(
+                envs::SOCKET_PATH_ENV_KEY.into(),
+                path.to_str().map(str::to_owned),
+            );
+        }
         pane_env
     }
 }
@@ -1828,6 +1838,29 @@ mod env_sync_tests {
             .iter()
             .map(|(name, value)| (name.to_string(), value.to_string()))
             .collect()
+    }
+
+    #[test]
+    fn pane_identity_survives_config_reload_and_is_session_local() {
+        for id in ["one", "two"] {
+            let path = format!("/private/custom/{id}");
+            let mut applied = AppliedEnv {
+                session: Some((id.into(), PathBuf::from(&path))),
+                ..Default::default()
+            };
+            for config in [
+                wanted(&[
+                    ("ZELLIJ_SESSION_ID", "outer"),
+                    ("ZELLIJ_SOCKET_PATH", "/wrong"),
+                ]),
+                HashMap::new(),
+            ] {
+                applied.sync(&config);
+                let env = applied.pane_env();
+                assert_eq!(env["ZELLIJ_SESSION_ID"].as_deref(), Some(id));
+                assert_eq!(env["ZELLIJ_SOCKET_PATH"].as_deref(), Some(path.as_str()));
+            }
+        }
     }
 
     #[test]
@@ -4028,6 +4061,7 @@ pub fn start_server_impl(
                     config.plugins.clone(),
                     client_id,
                     session_id.clone(),
+                    server_socket.path(),
                 );
                 info!("FirstClientConnected: session initialized, spawning tabs");
                 let mut runtime_configuration = config.clone();
@@ -5617,6 +5651,7 @@ fn init_session(
     plugin_aliases: PluginAliases,
     client_id: ClientId,
     session_id: String,
+    socket_path: PathBuf,
 ) -> SessionMetaData {
     let server_instance_id = uuid::Uuid::new_v4().to_string();
     config.options = config.options.merge(*config_options.clone());
@@ -5684,7 +5719,8 @@ fn init_session(
     let default_mode = config.options.default_mode.unwrap_or_default();
     let default_keybinds: SharedKeybinds = Arc::new(config.keybinds.to_keybinds_vec());
     let live_view_captures = crate::pane_mirror::SharedLiveViewCaptures::default();
-    let applied_env = AppliedEnv::at_startup(config.env.inner());
+    let mut applied_env = AppliedEnv::at_startup(config.env.inner());
+    applied_env.session = Some((session_id.clone(), socket_path));
 
     let pty_thread = thread::Builder::new()
         .name("pty".to_string())

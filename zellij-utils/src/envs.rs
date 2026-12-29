@@ -26,6 +26,11 @@ pub fn set_session_name(v: String) {
     set_var(SESSION_NAME_ENV_KEY, v);
 }
 
+/// Stable session identifier and the exact IPC endpoint of the spawning server.
+/// Unlike the display name, the ID survives a normal session rename.
+pub const SESSION_ID_ENV_KEY: &str = "ZELLIJ_SESSION_ID";
+pub const SOCKET_PATH_ENV_KEY: &str = "ZELLIJ_SOCKET_PATH";
+
 pub const SOCKET_DIR_ENV_KEY: &str = "ZELLIJ_SOCKET_DIR";
 
 pub const ENV_BEFORE_CONFIG_KEY: &str = "ZELLIJ_ENV_BEFORE_CONFIG";
