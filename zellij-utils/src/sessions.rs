@@ -61,16 +61,8 @@ pub fn register_session(name: &str) -> String {
 }
 
 /// Record a session's new name. Its socket and cache folder keep their id-based names.
-pub fn rename_session(session_id: &str, new_name: &str) {
-    if let Err(e) = SessionIndex::open_default()
-        .and_then(|index| index.rename_by_id(session_id, new_name, now_secs()))
-    {
-        log::error!(
-            "Failed to record the new name of session {:?} in the session index: {}",
-            session_id,
-            e
-        );
-    }
+pub fn rename_session(session_id: &str, new_name: &str) -> session_index::Result<()> {
+    SessionIndex::open_default()?.rename_by_id(session_id, new_name, now_secs())
 }
 
 /// The id of the session with this name, if the session index knows it. Callers fall back to the

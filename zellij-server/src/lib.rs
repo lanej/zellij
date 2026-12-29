@@ -3635,64 +3635,29 @@ impl SocketOwnership {
 /// that lost a bind race to another server must leave the winner's socket alone.
 #[derive(Clone)]
 struct ServerSocket {
-    path: Arc<std::sync::Mutex<PathBuf>>,
+    path: PathBuf,
     ownership: Arc<std::sync::Mutex<Option<SocketOwnership>>>,
 }
 
 impl ServerSocket {
     fn new(path: PathBuf) -> Self {
         ServerSocket {
-            path: Arc::new(std::sync::Mutex::new(path)),
+            path,
             ownership: Arc::new(std::sync::Mutex::new(None)),
         }
     }
 
-    fn path(&self) -> PathBuf {
-        self.path.lock().unwrap().clone()
-    }
-
     fn bind(&self) -> std::io::Result<interprocess::local_socket::Listener> {
-        let path = self.path();
-        let ownership = SocketOwnership::acquire(&path)?;
-        drop(std::fs::remove_file(&path));
-        let listener = zellij_utils::consts::ipc_bind(&path)?;
+        let ownership = SocketOwnership::acquire(&self.path)?;
+        drop(std::fs::remove_file(&self.path));
+        let listener = zellij_utils::consts::ipc_bind(&self.path)?;
         *self.ownership.lock().unwrap() = Some(ownership);
         Ok(listener)
     }
 
-    fn rename(&self, new_path: PathBuf) -> std::io::Result<()> {
-        let mut ownership = self.ownership.lock().unwrap();
-        let mut path = self.path.lock().unwrap();
-        if *path == new_path {
-            return Ok(());
-        }
-        if ownership.is_none() {
-            *path = new_path;
-            return Ok(());
-        }
-        if cfg!(windows) {
-            // A pipe keeps the name it was created with. Moving only its marker file would list
-            // the session under a name nobody can connect to, so it stays at its old path.
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::Unsupported,
-                "a named pipe can't be renamed, so the session keeps its socket",
-            ));
-        }
-        let new_ownership = SocketOwnership::acquire(&new_path)?;
-        if let Err(e) = std::fs::rename(&*path, &new_path) {
-            new_ownership.release();
-            return Err(e);
-        }
-        if let Some(old_ownership) = ownership.replace(new_ownership) {
-            old_ownership.release();
-        }
-        *path = new_path;
-        Ok(())
-    }
-
     fn remove_on_exit(&self) {
         if let Some(ownership) = self.ownership.lock().unwrap().take() {
-            drop(std::fs::remove_file(self.path()));
+            drop(std::fs::remove_file(&self.path));
             ownership.release();
         }
     }
@@ -3773,51 +3738,6 @@ mod server_socket_tests {
         let _second_listener = second.bind().unwrap();
 
         assert!(zellij_utils::consts::ipc_connect(&path).is_ok());
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn a_renamed_server_keeps_its_pipe_and_marker_where_they_are() {
-        let dir = tempfile::tempdir().unwrap();
-        let old_path = dir.path().join("old-name");
-        let new_path = dir.path().join("new-name");
-        let server = ServerSocket::new(old_path.clone());
-        let _listener = server.bind().unwrap();
-
-        assert!(server.rename(new_path.clone()).is_err());
-
-        assert_eq!(server.path(), old_path);
-        assert!(old_path.exists());
-        assert!(!new_path.exists());
-        assert!(zellij_utils::consts::ipc_connect(&old_path).is_ok());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_renamed_server_moves_its_socket_and_lock_and_removes_them_on_exit() {
-        let dir = tempfile::tempdir().unwrap();
-        let old_path = dir.path().join("old-name");
-        let new_path = dir.path().join("new-name");
-        let server = ServerSocket::new(old_path.clone());
-        let _listener = server.bind().unwrap();
-
-        server.rename(new_path.clone()).unwrap();
-
-        assert!(!old_path.exists());
-        assert!(!SocketOwnership::lock_path(&old_path).unwrap().exists());
-        assert!(new_path.exists());
-        assert!(SocketOwnership::lock_path(&new_path).unwrap().exists());
-        let other = ServerSocket::new(new_path.clone());
-        assert_eq!(
-            other.bind().unwrap_err().kind(),
-            std::io::ErrorKind::AddrInUse
-        );
-
-        server.remove_on_exit();
-
-        assert!(!old_path.exists());
-        assert!(!new_path.exists());
-        assert!(!SocketOwnership::lock_path(&new_path).unwrap().exists());
     }
 }
 
@@ -4061,7 +3981,7 @@ pub fn start_server_impl(
                     config.plugins.clone(),
                     client_id,
                     session_id.clone(),
-                    server_socket.path(),
+                    server_socket.path.clone(),
                 );
                 info!("FirstClientConnected: session initialized, spawning tabs");
                 let mut runtime_configuration = config.clone();
@@ -4820,11 +4740,6 @@ pub fn start_server_impl(
                 );
             },
             ServerInstruction::SessionRenamed(new_name) => {
-                if let Err(e) =
-                    server_socket.rename(zellij_utils::consts::session_socket_path(&new_name))
-                {
-                    log::error!("Failed to rename ipc socket: {:?}", e);
-                }
                 rename_in_client_histories(&mut client_histories, &own_session_name, &new_name);
                 own_session_name = new_name;
             },

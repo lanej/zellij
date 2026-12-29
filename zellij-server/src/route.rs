@@ -2231,7 +2231,7 @@ fn route_action_with_origin(
             senders
                 .send_to_screen(ScreenInstruction::RenameSession(
                     name,
-                    client_id,
+                    cli_client_id.unwrap_or(client_id),
                     Some(NotificationEnd::new(completion_tx)),
                 ))
                 .with_context(err_context)?;
