@@ -2665,6 +2665,7 @@ impl TryFrom<Action> for ProtobufAction {
             | Action::ListTabs { .. }
             | Action::CurrentTabInfo { .. }
             | Action::SetPaneColor { .. }
+            | Action::FocusFromPane { .. }
             | Action::SetResurrectCommand { .. } => Err("Unsupported action"),
         }
     }

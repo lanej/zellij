@@ -211,6 +211,11 @@ pub enum Action {
     FocusPreviousPane,
     /// Switch focus to the last focused pane.
     FocusLastPane,
+    /// Move only if the source terminal owns focus. Omit direction for the last pane.
+    FocusFromPane {
+        source_pane_id: u32,
+        direction: Option<Direction>,
+    },
     /// Move the focus pane in specified direction.
     SwitchFocus,
     MoveFocus {
@@ -1124,6 +1129,13 @@ impl Action {
                     ))?;
                 Ok(vec![Action::FocusPaneByPaneId { pane_id }])
             },
+            CliAction::FocusFromPane {
+                source_pane_id,
+                direction,
+            } => Ok(vec![Action::FocusFromPane {
+                source_pane_id,
+                direction,
+            }]),
             CliAction::FocusLastPane => Ok(vec![Action::FocusLastPane]),
             CliAction::MoveFocus { direction } => Ok(vec![Action::MoveFocus { direction }]),
             CliAction::MoveFocusOrTab { direction } => {
